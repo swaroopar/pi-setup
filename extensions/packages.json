@@ -12,8 +12,8 @@
     "description": "A structured questionnaire the model can put to you when it would otherwise guess, with typed options instead of free-form replies."
   },
   {
-    "source": "npm:@tintinweb/pi-subagents",
-    "description": "Claude Code-like sub-agents and workflow orchestration for pi -- parallel execution, live widget, fleet view, custom agent types, mid-run steering."
+    "source": "npm:pi-subagent-manager",
+    "description": "Hierarchical, steerable subagent threads for pi -- parallel agents, live agent tree, steering, resume, fork/fresh context, bundled roles."
   },
   {
     "source": "npm:pi-simplify",
@@ -49,13 +49,18 @@
       "extensions/unified-edit.ts",
       "extensions/notify.ts",
       "extensions/prompt-editor.ts",
-      "extensions/uv.ts"
+      "extensions/uv.ts",
+      "+extensions/files.ts",
+      "-extensions/subagent.ts"
     ],
     "skills": [
       "skills/github",
       "skills/native-web-search",
       "skills/uv",
       "skills/web-browser"
+    ],
+    "themes": [
+      "-themes/nightowl.json"
     ]
   },
   {

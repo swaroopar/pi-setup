@@ -39,7 +39,7 @@ Modeled on [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) (pu
   temporary git repos.
 - `extensions/packages.json` / `scripts/install-packages.js` — extensions that are **installed
   as-is** from npm/GitHub (not vendored here), bulk-installed via `pi install <source>`.
-- `themes/` — pi themes, also declared via the `"pi"` field. Currently: `nightowl` (copied from
+- `themes/` — pi themes, also declared via the `"pi"` field. Currently: `nightowl-local` (a renamed copy of
   [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff/blob/main/themes/nightowl.json)).
 - `workflows/` — `Workflow` tool scripts. **Not** part of the `"pi"` package field — pi loads saved
   workflows from `~/.pi/workflows/saved/*.json` at the user level, so these are materialized there
@@ -150,5 +150,5 @@ details.
 - [x] Skills (`planner`, `beader`, `shipper`, `dependabot`, `delete-comments`, `naming-analyzer`, `grill-me`, `grilling`, `improve-codebase-architecture`)
 - [x] Extensions installed from npm/GitHub (`extensions/packages.json` + `install-packages.js`)
 - [x] Extensions ported into this repo (`require-skills.ts`, `no-comments.ts`)
-- [x] Theme (`nightowl`)
+- [x] Theme (`nightowl-local`)
 - [x] `AGENTS.md` (required-skills order)

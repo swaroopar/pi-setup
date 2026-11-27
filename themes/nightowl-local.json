@@ -1,6 +1,6 @@
 {
 	"$schema": "https://raw.githubusercontent.com/badlogic/pi-mono/main/packages/coding-agent/theme-schema.json",
-	"name": "nightowl",
+	"name": "nightowl-local",
 	"vars": {
 		"cyan": "#7fdbca",
 		"blue": "#82AAFF",

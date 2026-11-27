@@ -140,7 +140,7 @@ outcome when `autoclose` wasn't set).
 - Never edit a file before you've cut and confirmed (`git branch
   --show-current`) your own feature branch inside the isolation-provided
   worktree — see the pi-native note above.
-- Never rely on pi-subagents' automatic leftover-commit as a substitute for
+- Never rely on the subagent runner's automatic leftover-commit as a substitute for
   your own deliberate commit under the skill's step 4 gates.
 - Close the bead only under the exact conditions in step 3 — never otherwise,
   and never speculatively before `shipper`'s loop has actually reached that

@@ -30,10 +30,10 @@ older `loop.ts`/`multi-edit.ts` names that `main` renamed to `continue.ts`/`unif
 Tracking git gets upstream changes without waiting on the next npm release.
 
 Installed in full (so `pi update` keeps pulling upstream changes), but filtered via `packages.json`
-to only these resources -- each key (`extensions`, `skills`) is filtered independently; everything
+to only these resources -- each key (`extensions`, `skills`, `themes`) is filtered independently; everything
 else of that type from the package is disabled:
 
-Extensions (7 of 18):
+Extensions (8 of 18):
 - `answer.ts` -- interactive TUI for answering questions one by one
 - `continue.ts` -- prompt loop for rapid iterative coding with optional auto-continue
 - `no-sleep.ts` -- prevents macOS from sleeping (via `caffeinate`) while the agent is running
@@ -41,6 +41,7 @@ Extensions (7 of 18):
 - `notify.ts` -- native desktop notifications when the agent finishes
 - `prompt-editor.ts` -- in-editor prompt mode selector
 - `uv.ts` -- helpers for uv-based Python workflows
+- `files.ts` -- `/files` picker for git-tree and session files (reveal, open, edit, diff); force-enabled via a `+` entry (`-extensions/subagent.ts` is excluded to avoid clashing with the subagent package)
 
 Skills (4 of 19):
 - `github` -- interact with GitHub using the `gh` CLI (issues, PRs, runs, APIs)
@@ -48,5 +49,5 @@ Skills (4 of 19):
 - `uv` -- use `uv` for Python dependency management and script execution
 - `web-browser` -- browser automation via Chrome/Chromium CDP
 
-Its prompts/themes are unfiltered (all load) since neither key is set on the entry -- add a
-`"prompts": [...]`/`"themes": [...]` key to also narrow those.
+Themes: `-themes/nightowl.json` excludes upstream `nightowl` so it doesn't clash with this repo's
+`nightowl-local`; other themes still load. Prompts are unfiltered (all load).
