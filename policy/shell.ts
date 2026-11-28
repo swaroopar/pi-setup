@@ -19,8 +19,19 @@ const PLAIN_PREFIXES = new Set(["rtk", "proxy", "command", "exec", "nohup", "tim
 const SUDO_OPTIONS_WITH_VALUE = new Set(["-u", "-g", "-C", "-D", "-h", "-p", "-U", "-r", "-t"]);
 const ENV_OPTIONS_WITH_VALUE = new Set(["-u", "--unset", "-C", "--chdir"]);
 const UV_RUN_OPTIONS_WITH_VALUE = new Set(["--with", "--python", "-p", "--project", "--directory", "--package"]);
-const XARGS_OPTIONS_WITH_VALUE = new Set(["-n", "-I", "-L", "-P", "-d", "-s", "-E", "-a"]);
-const SHELLS = new Set(["bash", "sh", "zsh", "dash"]);
+const XARGS_OPTIONS_WITH_VALUE = new Set(["-n", "-I", "-L", "-P", "-d", "-s", "-E", "-a", "-J", "-R", "-S", "--max-args", "--max-lines", "--max-procs", "--delimiter", "--max-chars", "--arg-file", "--process-slot-var"]);
+const SHELLS = new Set(["bash", "sh", "zsh", "dash", "ksh", "fish", "ash"]);
+const COMMAND_RUNNERS = new Set(["xargs", "find", "eval", "watch"]);
+const FIND_EXEC_FLAGS = new Set(["-exec", "-execdir", "-ok", "-okdir"]);
+const FIND_PLACEHOLDER = "{}";
+const FIND_EXEC_TERMINATORS = new Set([";", "+"]);
+type WrapperSpec = { optionsWithValue: Set<string>; leadingOperands: number };
+const COMMAND_WRAPPERS: Record<string, WrapperSpec> = {
+	timeout: { optionsWithValue: new Set(["-s", "--signal", "-k", "--kill-after"]), leadingOperands: 1 },
+	nice: { optionsWithValue: new Set(["-n", "--adjustment"]), leadingOperands: 0 },
+	ionice: { optionsWithValue: new Set(["-c", "--class", "-n", "--classdata", "-p", "--pid", "-P", "--pgid", "-u", "--uid"]), leadingOperands: 0 },
+	stdbuf: { optionsWithValue: new Set(["-i", "--input", "-o", "--output", "-e", "--error"]), leadingOperands: 0 },
+};
 
 const WRITES_EVERY_ARGUMENT = new Set(["rm", "rmdir", "touch", "mkdir", "truncate", "tee", "mv"]);
 const WRITES_LAST_ARGUMENT = new Set(["cp", "ln", "install", "rsync"]);
@@ -39,6 +50,14 @@ const OPTIONS_WITH_VALUE: Record<string, Set<string>> = {
 const TARGET_DIRECTORY_OPTIONS = new Set(["-t", "--target-directory"]);
 const SCRIPT_OPTIONS = new Set(["-e", "-f", "-E", "--expression", "--file"]);
 const IN_PLACE_FLAG_RE = /^-\w*i|^--in-place/;
+const GIT_READ_ONLY_SUBCOMMANDS = new Set(["log", "status", "diff", "show", "ls-files", "ls-tree", "rev-parse", "rev-list", "blame", "grep", "describe", "cat-file", "shortlog"]);
+const SED_COMMAND_WRITE_RE = /(?:^|[\d$!,;{}\s\/])\s*[wWe](?:\s|$)/;
+const SED_EXPRESSION_OPTION_RE = /^(?:--expression=|-e)/;
+const SED_SUBSTITUTE_WRITE_RE = /^s(.).*\1.*\1[a-zA-Z0-9]*[we]/;
+const SED_SCRIPT_FILE_OPTION_RE = /^(?:-[a-zA-Z]*f|--file)/;
+const GIT_OUTPUT_OR_PAGER_OPTION_RE = /^(?:-o|-O|--ou|--open)/;
+const SHORT_OPTION_CLUSTER_RE = /^-[A-Za-z0-9]{2,}$/;
+const SHELL_SCRIPT_OPTION_RE = /^-[A-Za-z]*c$/;
 const ENV_ASSIGNMENT_RE = /^\w+=/;
 
 const GIT_WRITE_SUBCOMMANDS = new Set(["apply", "checkout", "restore", "reset", "stash", "mv", "rm", "am", "cherry-pick", "merge", "rebase", "pull", "switch", "clean"]);
@@ -46,7 +65,7 @@ const GIT_OPTIONS_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", 
 
 const PYTHON_RE = /^(?:\S*\/)?python3?(?:\.\d+)?$/;
 const PYTHON_WRITE_RE =
-	/open\(.*?,\s*(?:mode\s*=\s*)?['"](?:[wax]|r\+)[bt+]*['"]|\.write_text\(|\.write_bytes\(|os\.(?:remove|unlink|rename|replace|makedirs|mkdir|rmdir)\(|\.unlink\(|shutil\./;
+	/open\(.*?,\s*(?:mode\s*=\s*)?['"](?:[wax]|r\+)[bt+]*['"]|\.write_text\(|\.write_bytes\(|os\.(?:remove|unlink|rename|replace|makedirs|mkdir|rmdir)\(|\.unlink\(|shutil\.|subprocess|os\.(?:system|popen|exec\w*|spawn\w*)\(/;
 const HOME_VARIABLE_RE = /^\$(?:HOME|\{HOME\})(?=\/|$)/;
 const DYNAMIC_RE = /[$`]/;
 const DOUBLE_QUOTE_ESCAPABLE = new Set(['"', "\\", "$", "`"]);
@@ -149,6 +168,7 @@ function expandPath(word: Word | undefined, dir: string | undefined): Target {
 	if (word.tildeExpandable && (text === "~" || text.startsWith("~/"))) text = homedir() + text.slice(1);
 	if (word.dynamic) text = text.replace(HOME_VARIABLE_RE, homedir());
 	if (word.dynamic && DYNAMIC_RE.test(text)) return undefined;
+	if (text.includes(FIND_PLACEHOLDER)) return undefined;
 	if (isAbsolute(text)) return text;
 	return dir === undefined ? undefined : resolve(dir, text);
 }
@@ -171,6 +191,23 @@ function splitOptions(args: Word[], optionsWithValue: Set<string> = new Set()) {
 	return { positional, values };
 }
 
+function countLeadingOptions(args: Word[], optionsWithValue: Set<string>): number {
+	let i = 0;
+	while (i < args.length && args[i].text.startsWith("-") && args[i].text !== "-") {
+		i += takesSeparateValue(args[i].text, optionsWithValue) ? 2 : 1;
+	}
+	return i;
+}
+
+function takesSeparateValue(option: string, optionsWithValue: Set<string>): boolean {
+	if (optionsWithValue.has(option)) return true;
+	return SHORT_OPTION_CLUSTER_RE.test(option) && optionsWithValue.has(`-${option.at(-1)}`);
+}
+
+function shellScriptOptionIndex(args: Word[]): number {
+	return args.findIndex((arg) => SHELL_SCRIPT_OPTION_RE.test(arg.text));
+}
+
 function stripPrefixes(words: Word[]): Word[] {
 	let rest = words;
 	for (;;) {
@@ -184,6 +221,10 @@ function stripPrefixes(words: Word[]): Word[] {
 				i += optionsWithValue.has(rest[i].text) ? 2 : 1;
 			}
 			rest = rest.slice(i);
+		} else if (COMMAND_WRAPPERS[basename(name)]) {
+			const spec = COMMAND_WRAPPERS[basename(name)];
+			const operandsStart = 1 + countLeadingOptions(rest.slice(1), spec.optionsWithValue);
+			rest = rest.slice(operandsStart + spec.leadingOperands);
 		} else if (name === "uv" && rest[1]?.text === "run") {
 			let i = 2;
 			while (i < rest.length && rest[i].text.startsWith("-")) i += UV_RUN_OPTIONS_WITH_VALUE.has(rest[i].text) ? 2 : 1;
@@ -217,41 +258,112 @@ function inPlaceTargets(name: string, args: Word[], dir: string | undefined): Ta
 	return (hasScriptOption ? files : files.slice(1)).map((arg) => expandPath(arg, dir));
 }
 
-function delegatedCommandWrites(words: Word[]): boolean {
-	const name = basename(words[0]?.text ?? "");
-	return WRITES_EVERY_ARGUMENT.has(name) || WRITES_LAST_ARGUMENT.has(name) || OPAQUE_WRITERS.has(name) ||
-		IN_PLACE_EDITORS.has(name) || name === "git" || SHELLS.has(name) || PYTHON_RE.test(name);
+function alwaysWrites(words: Word[]): boolean {
+	const name = basename(words[0].text);
+	const editsInPlace = IN_PLACE_EDITORS.has(name) && words.slice(1).some((arg) => IN_PLACE_FLAG_RE.test(arg.text));
+	const runsSedProgram = name === "sed" && words.slice(1).some((arg) => SED_COMMAND_WRITE_RE.test(arg.text.replace(SED_EXPRESSION_OPTION_RE, "")) || SED_SUBSTITUTE_WRITE_RE.test(arg.text) || SED_SCRIPT_FILE_OPTION_RE.test(arg.text));
+	const runsPython = PYTHON_RE.test(name);
+	return WRITES_EVERY_ARGUMENT.has(name) || WRITES_LAST_ARGUMENT.has(name) || OPAQUE_WRITERS.has(name) || editsInPlace || runsSedProgram || runsPython;
+}
+
+const WATCH_OPTIONS_WITH_VALUE = new Set(["-n", "--interval"]);
+
+function joinedWord(words: Word[]): Word {
+	return { kind: "word", text: words.map((word) => word.text).join(" "), dynamic: words.some((word) => word.dynamic), tildeExpandable: false };
+}
+
+function customReplaceString(xargsArgs: Word[]): string | undefined {
+	for (let i = 0; i < xargsArgs.length; i++) {
+		const text = xargsArgs[i].text;
+		if (text === "-I" || text === "-J" || text === "--replace") return xargsArgs[i + 1]?.text;
+		if (text.startsWith("-I") || text.startsWith("-J") || text.startsWith("-i") || text.startsWith("--replace=")) return text.replace(/^(-I|-J|-i|--replace=)/, "") || FIND_PLACEHOLDER;
+	}
+	return undefined;
+}
+
+function mergeEffects(effects: CommandEffects[]): CommandEffects {
+	return { commitDirs: effects.flatMap((effect) => effect.commitDirs), targets: effects.flatMap((effect) => effect.targets) };
+}
+
+function findExecPayloads(findArgs: Word[]): Word[][] {
+	const payloads: Word[][] = [];
+	for (let i = 0; i < findArgs.length; i++) {
+		if (!FIND_EXEC_FLAGS.has(findArgs[i].text)) continue;
+		const end = findArgs.findIndex((arg, index) => index > i && FIND_EXEC_TERMINATORS.has(arg.text));
+		payloads.push(findArgs.slice(i + 1, end < 0 ? undefined : end));
+		if (end < 0) break;
+		i = end;
+	}
+	return payloads;
+}
+
+const UNKNOWN_WRITE_EFFECTS: CommandEffects = { commitDirs: [], targets: [undefined] };
+
+function nestedScriptEffects(script: Word | undefined, dir: string | undefined, cwd: string): CommandEffects {
+	if (!script || script.dynamic) return { commitDirs: [cwd], targets: [undefined] };
+	const nested = analyze(script.text, dir, cwd);
+	return { commitDirs: nested.commitDirs, targets: nested.targets };
+}
+
+function delegatedGitEffects(gitArgs: Word[], dir: string | undefined, cwd: string): CommandEffects {
+	const effects = gitEffects(gitArgs, dir, cwd);
+	if (effects.commitDirs.length) return effects;
+	const subcommand = gitArgs[countLeadingOptions(gitArgs, GIT_OPTIONS_WITH_VALUE)]?.text ?? "";
+	const writesOutputFile = gitArgs.some((arg) => GIT_OUTPUT_OR_PAGER_OPTION_RE.test(arg.text));
+	return GIT_READ_ONLY_SUBCOMMANDS.has(subcommand) && !writesOutputFile ? effects : UNKNOWN_WRITE_EFFECTS;
+}
+
+function delegatedCommandEffects(payload: Word[], dir: string | undefined, cwd: string, fullCommand: string, placeholder?: string): CommandEffects {
+	const inner = stripPrefixes(payload);
+	if (!inner.length) return { commitDirs: [], targets: [] };
+	const name = basename(inner[0].text);
+	const commandWords = payload.slice(0, payload.length - inner.length + 1);
+	const commandIsUnknown = inner[0].dynamic || inner[0].text === FIND_PLACEHOLDER || commandWords.some((word) => word.text === placeholder);
+	const runnerTakesPlaceholder = COMMAND_RUNNERS.has(name) && inner.some((word) => word.text === placeholder);
+	if (commandIsUnknown || runnerTakesPlaceholder) return UNKNOWN_WRITE_EFFECTS;
+	if (name === "eval" || name === "watch") return UNKNOWN_WRITE_EFFECTS;
+	if (SHELLS.has(name) && shellScriptOptionIndex(inner) < 0) return UNKNOWN_WRITE_EFFECTS;
+	if (SHELLS.has(name) || COMMAND_RUNNERS.has(name)) return commandEffects(inner, dir, cwd, fullCommand);
+	if (alwaysWrites(inner)) return UNKNOWN_WRITE_EFFECTS;
+	if (name === "git") return delegatedGitEffects(inner.slice(1), dir, cwd);
+	const effects = commandEffects(inner, dir, cwd, fullCommand);
+	return { commitDirs: effects.commitDirs, targets: effects.targets.length ? [undefined] : [] };
 }
 
 function commandEffects(words: Word[], dir: string | undefined, cwd: string, fullCommand: string): CommandEffects {
 	const none: CommandEffects = { commitDirs: [], targets: [] };
-	const unknown: CommandEffects = { commitDirs: [], targets: [undefined] };
 	const name = basename(words[0].text);
 	const args = words.slice(1);
 
 	if (name === "git") return gitEffects(args, dir, cwd);
 	if (SHELLS.has(name)) {
-		const script = args[args.findIndex((arg) => arg.text === "-c") + 1];
-		if (!args.some((arg) => arg.text === "-c")) return args.length ? unknown : none;
-		if (!script || script.dynamic) return { commitDirs: [cwd], targets: [undefined] };
-		const nested = analyze(script.text, dir, cwd);
-		return { commitDirs: nested.commitDirs, targets: nested.targets };
+		const scriptOptionIndex = shellScriptOptionIndex(args);
+		if (scriptOptionIndex < 0) return args.length ? UNKNOWN_WRITE_EFFECTS : none;
+		const scriptIndex = scriptOptionIndex + 1 + countLeadingOptions(args.slice(scriptOptionIndex + 1), new Set());
+		const script = args[scriptIndex];
+		return nestedScriptEffects(script, dir, cwd);
+	}
+	if (name === "eval") return nestedScriptEffects(joinedWord(args), dir, cwd);
+	if (name === "watch") {
+		const commandWords = args.slice(countLeadingOptions(args, WATCH_OPTIONS_WITH_VALUE));
+		return nestedScriptEffects(joinedWord(commandWords), dir, cwd);
 	}
 	if (name === "xargs") {
-		const { positional } = splitOptions(args, XARGS_OPTIONS_WITH_VALUE);
-		return delegatedCommandWrites(positional) ? unknown : none;
+		const replaceString = customReplaceString(args);
+		const effects = delegatedCommandEffects(args.slice(countLeadingOptions(args, XARGS_OPTIONS_WITH_VALUE)), dir, cwd, fullCommand, replaceString);
+		const hasCustomPlaceholder = replaceString !== undefined && replaceString !== FIND_PLACEHOLDER;
+		return hasCustomPlaceholder && effects.targets.length ? { ...effects, targets: [undefined] } : effects;
 	}
 	if (name === "find") {
-		const execIndex = args.findIndex((arg) => ["-exec", "-execdir", "-ok", "-okdir"].includes(arg.text));
-		if (args.some((arg) => arg.text === "-delete")) return unknown;
-		return execIndex >= 0 && delegatedCommandWrites(args.slice(execIndex + 1)) ? unknown : none;
+		if (args.some((arg) => arg.text === "-delete")) return UNKNOWN_WRITE_EFFECTS;
+		return mergeEffects(findExecPayloads(args).map((payload) => delegatedCommandEffects(payload, dir, cwd, fullCommand)));
 	}
 	if (name === "dd") {
 		const output = args.find((arg) => arg.text.startsWith("of="));
 		return output ? { commitDirs: [], targets: [expandPath({ ...output, text: output.text.slice(3) }, dir)] } : none;
 	}
-	if (OPAQUE_WRITERS.has(name)) return unknown;
-	if (PYTHON_RE.test(name)) return PYTHON_WRITE_RE.test(fullCommand) ? unknown : none;
+	if (OPAQUE_WRITERS.has(name)) return UNKNOWN_WRITE_EFFECTS;
+	if (PYTHON_RE.test(name)) return PYTHON_WRITE_RE.test(fullCommand) ? UNKNOWN_WRITE_EFFECTS : none;
 	if (IN_PLACE_EDITORS.has(name)) return { commitDirs: [], targets: inPlaceTargets(name, args, dir) };
 
 	const { positional, values } = splitOptions(args, OPTIONS_WITH_VALUE[name]);
@@ -266,6 +378,45 @@ function commandEffects(words: Word[], dir: string | undefined, cwd: string, ful
 	return none;
 }
 
+function findClosingParenthesis(command: string, start: number): number {
+	let depth = 1;
+	let i = start;
+	while (i < command.length) {
+		const char = command[i];
+		if (char === "\\") i++;
+		else if (char === "'") i = command.indexOf("'", i + 1) < 0 ? command.length : command.indexOf("'", i + 1);
+		else if (char === "(") depth++;
+		else if (char === ")" && --depth === 0) return i;
+		i++;
+	}
+	return command.length;
+}
+
+function substitutionBodies(command: string): string[] {
+	const bodies: string[] = [];
+	let i = 0;
+	let inDoubleQuotes = false;
+	while (i < command.length) {
+		const char = command[i];
+		if (char === "\\") i += 2;
+		else if (char === '"') {
+			inDoubleQuotes = !inDoubleQuotes;
+			i++;
+		} else if (char === "'" && !inDoubleQuotes) i = command.indexOf("'", i + 1) < 0 ? command.length : command.indexOf("'", i + 1) + 1;
+		else if (command[i + 1] === "(" && (char === "$" || char === "<" || char === ">")) {
+			const end = findClosingParenthesis(command, i + 2);
+			bodies.push(command.slice(i + 2, end));
+			i += 2;
+		} else if (char === "`") {
+			let end = i + 1;
+			while (end < command.length && command[end] !== "`") end += command[end] === "\\" ? 2 : 1;
+			bodies.push(command.slice(i + 1, end));
+			i = end + 1;
+		} else i++;
+	}
+	return bodies;
+}
+
 function analyze(command: string, startDir: string | undefined, cwd: string): { commitDirs: string[]; targets: Target[] } {
 	const commitDirs: string[] = [];
 	const targets: Target[] = [];
@@ -274,6 +425,11 @@ function analyze(command: string, startDir: string | undefined, cwd: string): { 
 	let words: Word[] = [];
 	let previousSeparator = "";
 	const tokens = tokenize(command);
+	for (const body of substitutionBodies(command)) {
+		const nested = analyze(body, startDir, cwd);
+		commitDirs.push(...nested.commitDirs);
+		targets.push(...nested.targets);
+	}
 
 	const finishCommand = (nextSeparator: string) => {
 		const current = stripPrefixes(words);
