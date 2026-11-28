@@ -19,10 +19,12 @@ Modeled on [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) (pu
     (see below). A stopped call asks the user, who can allow it once;
   - `no-comments.ts` — refuses (no prompt) edits that add new code comments (existing ones stay; tool
     directives like `eslint-disable` are allowed);
+  - `no-auto-workflow.ts` — refuses (no prompt) any `workflow` tool call unless the turn started from
+    `/workflows run`;
   - `workspace.ts` — the git facts the rules need (branch window start, newest change, repo root);
   - `files.ts` — reading the current file content for comparisons.
 - `extensions/` — custom extension **source ported into this repo**, also declared via the `"pi"`
-  field (`./extensions/*.ts`). Currently: `require-skills.ts`, `no-comments.ts` — thin pi adapters over
+  field (`./extensions/*.ts`). Currently: `require-skills.ts`, `no-comments.ts`, `no-auto-workflow.ts` — thin pi adapters over
   `policy/`; `extensions/lib/` holds their shared edit-input parsing and the confirm gate, and is not loaded as
   an extension.
 - `hooks/` — thin Claude Code adapters over `policy/` (`require-skills.ts`, `no-comments.ts`), run as
@@ -65,7 +67,7 @@ Modeled on [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) (pu
 - Blocks `git commit` (also `rtk git commit`) and pushes back once per prompt when finishing.
 - A blocked tool call asks you first (Claude Code permission prompt, pi confirm dialog). One allow
   lets that one call through. Where nobody would see a prompt (pi without a UI, Claude Code in
-  `bypassPermissions` mode) it denies. A no-comments rule hit never asks; a crash of either guard does.
+  `bypassPermissions` mode) it denies. A no-comments or no-auto-workflow rule hit never asks; a crash of require-skills or no-comments does.
 - Finishing is **not** pushed back when a required skill or `grilling` ran in that turn: it may
   be waiting on the user's answers.
 - Before any change: edit tools on files inside the repo, and shell commands that write inside the
@@ -149,6 +151,6 @@ details.
 - [x] Workflows (`bead_shipper`, `bead_shipper_batch`)
 - [x] Skills (`planner`, `beader`, `shipper`, `dependabot`, `delete-comments`, `naming-analyzer`, `grill-me`, `grilling`, `improve-codebase-architecture`)
 - [x] Extensions installed from npm/GitHub (`extensions/packages.json` + `install-packages.js`)
-- [x] Extensions ported into this repo (`require-skills.ts`, `no-comments.ts`)
+- [x] Extensions ported into this repo (`require-skills.ts`, `no-comments.ts`, `no-auto-workflow.ts`)
 - [x] Theme (`nightowl-local`)
 - [x] `AGENTS.md` (required-skills order)
