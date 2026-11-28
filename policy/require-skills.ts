@@ -30,7 +30,7 @@ export type SessionInputs = {
 };
 
 const HOW_TO_LOAD_SKILL =
-	"Load each skill yourself: Claude Code -> call the Skill tool; pi -> read the skill's SKILL.md. " +
+	"Load each skill yourself: Claude Code -> call the Skill tool; pi -> use the read tool on the skill's SKILL.md (bash cat does not count). " +
 	"Doing the steps without loading the skill doesn't count, and skills loaded before this branch started don't count. " +
 	"Only if loading fails, ask the user to run /<skill> (pi: /skill:<skill>).";
 
