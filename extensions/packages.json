@@ -28,8 +28,12 @@
     "description": "Powerline-style status bar extension."
   },
   {
-    "source": "npm:@tintinweb/pi-tasks",
-    "description": "Claude Code-style task tracking and coordination for pi."
+    "source": "npm:pi-checklist",
+    "description": "Task checklist the agent creates and updates (checklist_create, checklist_update, checklist_read)."
+  },
+  {
+    "source": "npm:pi-background-monitor",
+    "description": "Runs long commands in tmux in the background, wakes the agent on matching output or exit (bgmon_start, bgmon_inspect, /bgmon). Needs tmux."
   },
   {
     "source": "npm:@quintinshaw/pi-dynamic-workflows",
