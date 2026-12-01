@@ -32,8 +32,10 @@ tree look "changed" forever, and refused skill calls were counted as runs.
   demand a duplicate run. Known gaps: a background run that fails later still counts; a delegated
   `grill-me` still needs a user reply before edits are allowed.
 - **Grill gate**: unlocked only by a successful `grill-me` run followed by a real user reply.
-- **Stop / settle**: not pushed back in a turn where a required skill or `grilling` ran, because
-  the agent may be waiting on the user.
+- **Stop / settle**: not pushed back in a turn where a skill that asks the user ran (`grill-me`,
+  `grilling`, `codebase-design`, `improve-codebase-architecture`), because the agent may be
+  waiting on the user. `naming-analyzer` and `code-review` don't count: when any required skill
+  counted, a `code-review` in the same turn hid a skipped `naming-analyzer` until commit time.
 - **Paths decide, not command shapes**: `policy/shell.ts` turns a shell command into the
   directories it commits and the paths it writes (following `cd`, `git -C`, `~`, `$HOME`). Only
   writes inside the repo hit the grill gate, and only commits targeting the repo hit the commit

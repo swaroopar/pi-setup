@@ -28,7 +28,8 @@ Rules:
   - `git commit` is blocked until all five ran;
   - a blocked call asks the user; one allow lets that one call through. Where no prompt is possible
     (pi print mode, Claude Code `bypassPermissions`) it is denied. A hook crash on a tool call asks too;
-  - finishing a turn is pushed back once, unless a required skill or `grilling` ran in that turn
+  - finishing a turn is pushed back once, unless a skill that asks the user (`grill-me`, `grilling`, `codebase-design`,
+    `improve-codebase-architecture`) ran in that turn
     (it may be waiting on you).
 
 - The user can turn the guards off and on with `/guards off` / `/guards on`. Each tool has its own

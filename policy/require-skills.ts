@@ -10,7 +10,7 @@ const REQUIRED_SKILLS = [
 ];
 const REVIEW_SKILL = "code-review";
 const GRILL_SKILL = "grill-me";
-const INTERACTIVE_SKILLS = new Set([...REQUIRED_SKILLS, "grilling"]);
+const SKILLS_THAT_ASK_THE_USER = new Set([GRILL_SKILL, "grilling", "codebase-design", "improve-codebase-architecture"]);
 
 export type EditedPaths = string[] | "unknown";
 
@@ -74,9 +74,9 @@ function grillAnswered(events: SessionEvent[]): boolean {
 	return firstGrill >= 0 && events.slice(firstGrill + 1).some((e) => e.kind === "prompt");
 }
 
-function interactiveSkillRanThisTurn(events: SessionEvent[]): boolean {
+function askingSkillRanThisTurn(events: SessionEvent[]): boolean {
 	const lastPrompt = events.map((e) => e.kind).lastIndexOf("prompt");
-	return events.slice(lastPrompt + 1).some((e) => e.kind === "skill" && INTERACTIVE_SKILLS.has(e.name));
+	return events.slice(lastPrompt + 1).some((e) => e.kind === "skill" && SKILLS_THAT_ASK_THE_USER.has(e.name));
 }
 
 function missingSkillsMessage(missing: string[]): string {
@@ -111,7 +111,7 @@ export function blockReasonForToolUse(action: ToolAction, inputs: SessionInputs)
 export function blockReasonForStop({ events, workspace }: SessionInputs): string | undefined {
 	const since = workspace.windowStart();
 	const recent = relevantEventsSince(events(), since, workspace);
-	if (interactiveSkillRanThisTurn(recent)) return undefined;
+	if (askingSkillRanThisTurn(recent)) return undefined;
 	const missing = missingSkills(recent, workspace.newestChangeTime(since));
 	return missing.length ? missingSkillsMessage(missing) : undefined;
 }

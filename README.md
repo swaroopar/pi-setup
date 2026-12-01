@@ -68,8 +68,10 @@ Modeled on [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) (pu
 - A blocked tool call asks you first (Claude Code permission prompt, pi confirm dialog). One allow
   lets that one call through. Where nobody would see a prompt (pi without a UI, Claude Code in
   `bypassPermissions` mode) it denies. A no-comments or no-auto-workflow rule hit never asks; a crash of require-skills or no-comments does.
-- Finishing is **not** pushed back when a required skill or `grilling` ran in that turn: it may
-  be waiting on the user's answers.
+- Finishing is **not** pushed back when a skill that asks the user (`grill-me`, `grilling`,
+  `codebase-design`, `improve-codebase-architecture`) ran in that turn: it may be waiting on the
+  user's answers. `naming-analyzer` and `code-review` don't count, so a skipped `naming-analyzer`
+  is still pushed back.
 - Before any change: edit tools on files inside the repo, and shell commands that write inside the
   repo, are blocked until `grill-me` ran **and** the user replied after it. `policy/shell.ts` works
   out each command's targets (redirects, `tee`, `mv`, `cp`, `rm`, `touch`, `mkdir`, `ln`, `sed -i`,

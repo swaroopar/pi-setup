@@ -53,7 +53,10 @@ const cases: Case[] = [
 	{ name: "stop: changes, no skill this turn", events: [prompt(1100)], newestChange: 1150, expected: /codebase-design/ },
 	{ name: "stop: only edits outside the repo", events: [prompt(1100), edit(1200, "/tmp/scratch.md")], expected: undefined },
 	{ name: "stop: required skill waiting on the user", events: [prompt(1100), skill(1101, "grill-me")], newestChange: 1150, expected: undefined },
+	{ name: "stop: codebase-design waiting on the user", events: [prompt(1100), skill(1101, "codebase-design")], newestChange: 1150, expected: undefined },
+	{ name: "stop: improve-codebase-architecture waiting on the user", events: [prompt(1100), skill(1101, "improve-codebase-architecture")], newestChange: 1150, expected: undefined },
 	{ name: "stop: grilling waiting on the user", events: [prompt(1100), skill(1101, "grilling")], newestChange: 1150, expected: undefined },
+	{ name: "stop: code-review this turn does not hide a missing naming-analyzer", events: [skill(1100, "codebase-design"), skill(1101, "grill-me"), prompt(1102), skill(1103, "improve-codebase-architecture"), prompt(1104), edit(1105), skill(1106, "code-review")], expected: /naming-analyzer/ },
 	{ name: "stop: other skills don't pause it", events: [prompt(1100), skill(1101, "simplify")], newestChange: 1150, expected: /codebase-design/ },
 	{ name: "stop: skill from an earlier turn", events: [prompt(1100), skill(1101, "grill-me"), prompt(1102)], newestChange: 1150, expected: /improve-codebase-architecture/ },
 ];
