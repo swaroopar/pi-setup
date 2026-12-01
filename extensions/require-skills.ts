@@ -10,7 +10,8 @@ import {
 } from "../policy/require-skills.ts";
 import { gitWorkspace } from "../policy/workspace.ts";
 import { unifiedEditSections } from "./lib/pi-edit.ts";
-import { failureReason, blockUnlessConfirmed, whenPiGuardsOn } from "./lib/pi-gate.ts";
+import { grillRequired } from "../policy/guards-switch.ts";
+import { failureReason, blockUnlessConfirmed, guardsSwitchesInSession, whenPiGuardsOn } from "./lib/pi-gate.ts";
 
 const EDIT_TOOLS = new Set(["edit", "write"]);
 const DELEGATION_TOOLS = new Set(["Agent", "workflow"]);
@@ -76,7 +77,11 @@ function toolAction(toolName: string, input: any, cwd: string): ToolAction {
 }
 
 function sessionInputs(ctx: HookContext): SessionInputs {
-	return { events: () => sessionEvents(ctx.sessionManager.getBranch()), workspace: gitWorkspace(ctx.cwd) };
+	return {
+		events: () => sessionEvents(ctx.sessionManager.getBranch()),
+		workspace: gitWorkspace(ctx.cwd),
+		requireGrill: grillRequired(guardsSwitchesInSession(ctx)),
+	};
 }
 
 export default function (pi: ExtensionAPI) {

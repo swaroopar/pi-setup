@@ -24,7 +24,7 @@ const shell = (command: string): ToolAction => ({ kind: "shell", command, cwd: R
 const COMMIT = shell("rtk git commit -m x");
 const EDIT_FILE: ToolAction = { kind: "file-edit", paths: [`${REPO}/f.py`] };
 
-type Case = { name: string; action?: ToolAction; events: SessionEvent[]; newestChange?: number; expected: undefined | RegExp | string };
+type Case = { name: string; action?: ToolAction; events: SessionEvent[]; newestChange?: number; requireGrill?: boolean; expected: undefined | RegExp | string };
 
 const cases: Case[] = [
 	{ name: "commit: changes and no skills", action: COMMIT, events: [prompt(1100)], newestChange: 1150, expected: /codebase-design/ },
@@ -58,18 +58,23 @@ const cases: Case[] = [
 	{ name: "stop: grilling waiting on the user", events: [prompt(1100), skill(1101, "grilling")], newestChange: 1150, expected: undefined },
 	{ name: "stop: code-review this turn does not hide a missing naming-analyzer", events: [skill(1100, "codebase-design"), skill(1101, "grill-me"), prompt(1102), skill(1103, "improve-codebase-architecture"), prompt(1104), edit(1105), skill(1106, "code-review")], expected: /naming-analyzer/ },
 	{ name: "stop: other skills don't pause it", events: [prompt(1100), skill(1101, "simplify")], newestChange: 1150, expected: /codebase-design/ },
+	{ name: "no-grill: edit before grill-me is allowed", action: EDIT_FILE, events: [prompt(1100)], requireGrill: false, expected: undefined },
+	{ name: "no-grill: shell write before grill-me is allowed", action: shell("echo x > f.py"), events: [prompt(1100)], requireGrill: false, expected: undefined },
+	{ name: "no-grill: commit without grill-me passes", action: COMMIT, events: [skill(1100, "codebase-design"), skill(1101, "improve-codebase-architecture"), skill(1102, "naming-analyzer"), skill(1300, "code-review")], newestChange: 1200, requireGrill: false, expected: undefined },
+	{ name: "no-grill: commit still needs the other skills", action: COMMIT, events: [prompt(1100)], newestChange: 1150, requireGrill: false, expected: /^Changes are not done\. Run these skills first, in this order: codebase-design, improve-codebase-architecture, naming-analyzer, code-review\. Required order: codebase-design -> improve-codebase-architecture/ },
+	{ name: "no-grill: stop does not ask for grill-me", events: [prompt(1100)], newestChange: 1150, requireGrill: false, expected: /in this order: codebase-design, improve-codebase-architecture,/ },
 	{ name: "stop: skill from an earlier turn", events: [prompt(1100), skill(1101, "grill-me"), prompt(1102)], newestChange: 1150, expected: /improve-codebase-architecture/ },
 ];
 
 describe("require-skills rules", () => {
-	for (const { name, action, events, newestChange = 0, expected } of cases) {
+	for (const { name, action, events, newestChange = 0, requireGrill = true, expected } of cases) {
 		test(name, () => {
 			const workspace: Workspace = {
 				windowStart: () => WINDOW_START,
 				newestChangeTime: () => newestChange,
 				contains: (path) => path === REPO || path.startsWith(`${REPO}/`),
 			};
-			const inputs = { events: () => events, workspace };
+			const inputs = { events: () => events, workspace, requireGrill };
 			const reason = action ? blockReasonForToolUse(action, inputs) : blockReasonForStop(inputs);
 			if (expected instanceof RegExp) assert.match(reason ?? "", expected);
 			else assert.equal(reason, expected);

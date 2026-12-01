@@ -35,11 +35,13 @@ Modeled on [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) (pu
   with the error; a crash elsewhere (or a hook that fails to load) blocks, except
   `guards-question.ts`, which lets the message through so you are never locked out.
 - `policy/guards-switch.ts` + `scripts/guards.ts` + `extensions/guards.ts` — one on/off switch per
-  session for all guards: `/guards off`, `/guards on`, no restart. It only affects the session it
-  runs in. A new session asks first: pi shows an on/off pop-up at start; Claude Code holds your
-  first message (`hooks/guards-question.ts`, a UserPromptSubmit hook) until you type `/guards on`
-  or `/guards off`. Non-interactive runs (pi print mode, `claude -p`) aren't asked; the guards
-  are on. Claude Code reads the `/guards` commands from the session transcript; pi stores them as `guards-switch` session entries. See
+  session for all guards: `/guards on`, `/guards no-grill` (guards on, `grill-me` not required),
+  `/guards off`, no restart. It only affects the session it
+  runs in. A new session asks first: pi shows two pop-ups at start (guards on/off, then grill-me yes/no); Claude Code holds your
+  first message (`hooks/guards-question.ts`, a UserPromptSubmit hook) until you type `/guards on`,
+  `/guards no-grill` or `/guards off`. Non-interactive runs (pi print mode, `claude -p`) aren't asked; the guards
+  are on. Claude Code reads the `/guards` commands from the session transcript; pi stores them as
+  `guards-switch` session entries. See
   `docs/adr/0007-per-session-guards-switch.md`.
 - `tests/` — `npm test` (`node --test`): rule tests as case tables, plus adapter tests against
   temporary git repos.

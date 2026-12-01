@@ -8,7 +8,8 @@ import {
 	type ToolAction,
 } from "../policy/require-skills.ts";
 import { gitWorkspace } from "../policy/workspace.ts";
-import { askUserOrDeny, blockStop, runHook } from "./lib/claude-io.ts";
+import { grillRequired } from "../policy/guards-switch.ts";
+import { askUserOrDeny, blockStop, guardsSwitchesInTranscript, runHook } from "./lib/claude-io.ts";
 import { blocksOf, readTranscript, slashCommandsIn, type ContentBlock, type TranscriptEntry } from "./lib/transcript.ts";
 
 const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
@@ -72,6 +73,7 @@ runHook("require-skills", (hookInput) => {
 	const session: SessionInputs = {
 		events: () => transcriptEvents(hookInput.transcript_path ?? ""),
 		workspace: gitWorkspace(cwd),
+		requireGrill: grillRequired(guardsSwitchesInTranscript(hookInput.transcript_path)),
 	};
 	if (hookInput.hook_event_name === "PreToolUse") {
 		const reason = blockReasonForToolUse(toolAction(hookInput.tool_name, hookInput.tool_input, cwd), session);

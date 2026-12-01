@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, test } from "node:test";
-import { GUARDS_QUESTION, guardsCommandMessage, guardsOn, guardsQuestionBefore, guardsSwitchesFromCommands, parseGuardsSwitch } from "../policy/guards-switch.ts";
+import { GUARDS_QUESTION, grillRequired, guardsCommandMessage, guardsOn, guardsQuestionBefore, guardsSwitchesFromCommands, parseGuardsSwitch } from "../policy/guards-switch.ts";
 import { AFTER_COMMIT, appendedEntries, isoAt, loadPiExtension, makeRepo, REPO_ROOT, runClaudeHook, writeTranscript } from "./helpers.ts";
 
 describe("guards switch", async () => {
@@ -16,8 +16,15 @@ describe("guards switch", async () => {
 		assert.equal(guardsOn(["off", "on"]), true);
 		assert.equal(guardsOn(["on", "off"]), false);
 	});
-	test("only /guards on|off commands count as switches", () => {
+	test("grill-me is required unless the last switch is no-grill", () => {
+		assert.equal(grillRequired([]), true);
+		assert.equal(grillRequired(["no-grill"]), false);
+		assert.equal(grillRequired(["no-grill", "on"]), true);
+		assert.equal(guardsOn(["no-grill"]), true);
+	});
+	test("only /guards on|no-grill|off commands count as switches", () => {
 		assert.equal(parseGuardsSwitch(" OFF "), "off");
+		assert.equal(parseGuardsSwitch("No-Grill"), "no-grill");
 		assert.equal(parseGuardsSwitch("maybe"), undefined);
 		const commands = [{ name: "guards", args: "off" }, { name: "grill-me", args: "off" }, { name: "guards", args: "" }, { name: "guards", args: "on" }];
 		assert.deepEqual(guardsSwitchesFromCommands(commands), ["off", "on"]);
@@ -43,15 +50,16 @@ describe("guards switch", async () => {
 			}
 		};
 		const answered = { timestamp: isoAt(AFTER_COMMIT), type: "user", message: { content: "<command-name>/guards</command-name><command-args>on</command-args>" } };
-		assert.match(prompt("fix the bug", []), /"decision":"block".*Guards on or off/);
+		assert.match(prompt("fix the bug", []), /"decision":"block".*\/guards on \(with grill-me\), \/guards no-grill/);
 		assert.equal(prompt("/guards on", []), "");
 		assert.equal(prompt("fix the bug", [answered]), "");
 		assert.equal(prompt("fix the bug", [], "sdk-cli"), "");
 	});
 	test("messages say the switch only affects this session", () => {
 		assert.match(guardsCommandMessage("claude", "off"), /OFF in this Claude Code session.*Other sessions are not affected/);
-		assert.match(guardsCommandMessage("pi", "on"), /ON in this pi session/);
-		assert.match(guardsCommandMessage("claude", ""), /Use \/guards off or \/guards on/);
+		assert.match(guardsCommandMessage("pi", "on"), /ON in this pi session, grill-me required/);
+		assert.match(guardsCommandMessage("pi", "no-grill"), /ON in this pi session, grill-me not required/);
+		assert.match(guardsCommandMessage("claude", ""), /Use \/guards on, \/guards no-grill or \/guards off/);
 		assert.match(guardsCommandMessage("claude", "maybe"), /Unknown argument "maybe"/);
 	});
 	test("the guards script used by the Claude /guards command reports", () => {
@@ -106,18 +114,25 @@ describe("guards switch", async () => {
 	});
 	test("pi asks on session start when the session has no switch yet", async () => {
 		const asked: string[] = [];
-		const ctxAnswering = (answer: string | undefined, branch: object[]) => ({
+		const ctxAnswering = (answers: (string | undefined)[], branch: object[] = []) => ({
 			hasUI: true,
 			sessionManager: { getBranch: () => branch },
-			ui: { select: async (title: string) => (asked.push(title), answer), notify: () => {} },
+			ui: { select: async (title: string) => (asked.push(title), answers.shift()), notify: () => {} },
 		});
-		await guardsHandlers.session_start({ type: "session_start", reason: "startup" }, ctxAnswering("off", []));
-		assert.deepEqual(appendedEntries.splice(0), [{ type: "custom", customType: "guards-switch", data: "off" }]);
-		await guardsHandlers.session_start({ type: "session_start", reason: "startup" }, ctxAnswering(undefined, []));
-		assert.deepEqual(appendedEntries.splice(0), [{ type: "custom", customType: "guards-switch", data: "on" }]);
-		await guardsHandlers.session_start({ type: "session_start", reason: "resume" }, ctxAnswering("off", [{ type: "custom", customType: "guards-switch", data: "on" }]));
-		await guardsHandlers.session_start({ type: "session_start", reason: "startup" }, { hasUI: false });
-		assert.deepEqual(appendedEntries.splice(0), []);
-		assert.equal(asked.length, 2);
+		const start = (ctx: object) => guardsHandlers.session_start({ type: "session_start", reason: "startup" }, ctx);
+		const recorded = () => appendedEntries.splice(0).map((entry: any) => entry.data);
+		await start(ctxAnswering(["off"]));
+		assert.deepEqual(recorded(), ["off"]);
+		await start(ctxAnswering(["on", "no"]));
+		assert.deepEqual(recorded(), ["no-grill"]);
+		await start(ctxAnswering(["on", "yes"]));
+		assert.deepEqual(recorded(), ["on"]);
+		await start(ctxAnswering([undefined, "no"]));
+		assert.deepEqual(recorded(), ["on"]);
+		assert.equal(asked.length, 6);
+		await start(ctxAnswering(["off"], [{ type: "custom", customType: "guards-switch", data: "on" }]));
+		await start({ hasUI: false });
+		assert.deepEqual(recorded(), []);
+		assert.equal(asked.length, 6);
 	});
 });

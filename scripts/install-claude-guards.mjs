@@ -35,8 +35,8 @@ function guardsCommandMarkdown() {
 	const script = `"${process.execPath}" --no-warnings "${join(ROOT, "scripts", "guards.ts")}" $ARGUMENTS`;
 	return [
 		"---",
-		"description: Turn the agent guards (require-skills, no-comments) on or off in this Claude Code session",
-		"argument-hint: on | off",
+		"description: Turn the agent guards (require-skills, no-comments) on, on without grill-me, or off in this Claude Code session",
+		"argument-hint: on | no-grill | off",
 		"disable-model-invocation: true",
 		"allowed-tools: Bash",
 		"---",
