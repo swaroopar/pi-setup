@@ -57,6 +57,7 @@ if (!nodeIsNewEnough()) {
 
 const settings = existsSync(SETTINGS) ? JSON.parse(readFileSync(SETTINGS, "utf8")) : {};
 if (existsSync(SETTINGS)) copyFileSync(SETTINGS, `${SETTINGS}.bak`);
+settings.attribution = { commit: "", pr: "" };
 settings.hooks ??= {};
 for (const [event, entries] of Object.entries(HOOK_REGISTRATIONS)) {
 	const kept = (settings.hooks[event] ?? []).filter((group) => !pointsAtThisRepo(group));

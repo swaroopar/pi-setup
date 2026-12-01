@@ -1,0 +1,43 @@
+#!/bin/sh
+set -eu
+
+message_file="$1"
+
+reject() {
+	printf 'commit-msg: %s\n' "$1" >&2
+	exit 1
+}
+
+name_and_email() {
+	sed -n 's/^\(.* <.*>\).*/\1/p'
+}
+
+lowercase() {
+	tr '[:upper:]' '[:lower:]'
+}
+
+[ -r "$message_file" ] || reject "cannot read $message_file"
+[ -n "$(git config user.name || true)" ] || reject "git user.name is not set"
+[ -n "$(git config user.email || true)" ] || reject "git user.email is not set"
+
+require_my_identity() {
+	role="$1"
+	ident_variable="$2"
+	name_override="$3"
+	email_override="$4"
+	expected="$(env -u "$name_override" -u "$email_override" git var "$ident_variable" | name_and_email)"
+	actual="$(git var "$ident_variable" | name_and_email)"
+	[ "$(printf '%s' "$actual" | lowercase)" = "$(printf '%s' "$expected" | lowercase)" ] || reject "$role must be $expected"
+}
+
+require_my_identity author GIT_AUTHOR_IDENT GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL
+require_my_identity committer GIT_COMMITTER_IDENT GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+
+my_identity="$(env -u GIT_AUTHOR_NAME -u GIT_AUTHOR_EMAIL git var GIT_AUTHOR_IDENT | name_and_email)"
+message_lines="$(sed '/^# -* >8 -*$/,$d' "$message_file" | grep -v '^#' || true)"
+
+foreign_trailers="$(printf '%s\n' "$message_lines" | grep -iE '^[[:space:]]*[a-z]+(-[a-z]+)*-by[[:space:]]*:' | grep -viE "^[[:space:]]*[a-z-]+[[:space:]]*:[[:space:]]*$(printf '%s' "$my_identity" | sed 's/[][\.*^$+?(){}|/]/\\&/g')[[:space:]]*$" || true)"
+[ -z "$foreign_trailers" ] || reject "remove these lines, only $my_identity may be named: $foreign_trailers"
+
+ai_tool_lines="$(printf '%s\n' "$message_lines" | grep -iE '^[^[:alnum:]]*generated (with|by) .*(claude|anthropic|copilot|cursor|codex|openai|gemini|chatgpt|windsurf|aider|devin)' || true)"
+[ -z "$ai_tool_lines" ] || reject "remove these lines: $ai_tool_lines"

@@ -91,7 +91,7 @@ Clone this repo, then run the one command:
 npm run setup
 ```
 
-That's `package.json`'s `scripts.setup`, which chains all five underlying steps:
+That's `package.json`'s `scripts.setup`, which chains all six underlying steps:
 
 ```bash
 # 1. Register this repo as a pi package (its extensions; step 2 filters its skills out)
@@ -108,9 +108,18 @@ node scripts/generate-workflow-json.js
 # 4. Copy skills/ into the flat skill directories Claude Code / pi load from directly
 scripts/install-skills.sh
 
-# 5. Register the Claude Code hooks and install the /guards command (global)
+# 5. Register the Claude Code hooks, turn off Claude's commit/PR attribution, install /guards (global)
 node scripts/install-claude-guards.mjs
+
+# 6. Register githooks/commit-msg as a global git hook (all repos, needs git >= 2.54)
+scripts/install-git-hooks.sh
 ```
+
+Step 6 blocks any commit whose author or committer is not your `git config user.name` and
+`user.email`, or whose message has a `*-by:` trailer (`Co-authored-by`, `Signed-off-by`,
+`Assisted-by`, ...) that isn't exactly your name and email, or a "Generated with
+Claude/Copilot/..." line. It uses git's config-based hooks (`hook.<name>.command`), so each
+repo's own `.git/hooks/commit-msg` still runs too; `core.hooksPath` is left alone.
 
 Step 1 registers this checkout's path in the `packages` array in `~/.pi/agent/settings.json` —
 the same way `git:github.com/DietrichGebert/ponytail` shows up there today (use `pi install
