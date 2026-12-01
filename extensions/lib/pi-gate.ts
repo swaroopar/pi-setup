@@ -1,4 +1,25 @@
-import { guardsEnabled } from "../../policy/guards-switch.ts";
+import { guardsOn, parseGuardsSwitch, type GuardsSwitch } from "../../policy/guards-switch.ts";
+
+export const GUARDS_SWITCH_ENTRY = "guards-switch";
+
+type SessionEntry = { type?: string; customType?: string; data?: unknown };
+type SessionContext = { sessionManager?: { getBranch(): SessionEntry[] } };
+
+export function guardsSwitchesInSession(ctx: SessionContext | undefined): GuardsSwitch[] {
+	return (ctx?.sessionManager?.getBranch() ?? []).flatMap((entry): GuardsSwitch[] => {
+		const isSwitchEntry = entry.type === "custom" && entry.customType === GUARDS_SWITCH_ENTRY;
+		const guardsSwitch = isSwitchEntry ? parseGuardsSwitch(String(entry.data ?? "")) : undefined;
+		return guardsSwitch ? [guardsSwitch] : [];
+	});
+}
+
+function guardsOnInSession(ctx: SessionContext | undefined): boolean {
+	try {
+		return guardsOn(guardsSwitchesInSession(ctx));
+	} catch {
+		return true;
+	}
+}
 
 type ConfirmContext = { hasUI?: boolean; ui?: { confirm(title: string, message: string): Promise<boolean> } };
 type Block = { block: true; reason: string };
@@ -13,8 +34,8 @@ export async function blockUnlessConfirmed(ctx: ConfirmContext, guardName: strin
 	return allowed ? undefined : { block: true, reason: `The user declined. ${reason}` };
 }
 
-export function whenPiGuardsOn<Args extends unknown[], Result>(
-	handler: (...args: Args) => Promise<Result>,
-): (...args: Args) => Promise<Result | undefined> {
-	return async (...args) => (guardsEnabled("pi") ? handler(...args) : undefined);
+export function whenPiGuardsOn<Event, Context extends SessionContext, Result>(
+	handler: (event: Event, ctx: Context) => Promise<Result>,
+): (event: Event, ctx: Context) => Promise<Result | undefined> {
+	return async (event, ctx) => (guardsOnInSession(ctx) ? handler(event, ctx) : undefined);
 }

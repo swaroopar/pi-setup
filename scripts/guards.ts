@@ -1,3 +1,3 @@
-import { runGuardsCommand } from "../policy/guards-switch.ts";
+import { guardsCommandMessage } from "../policy/guards-switch.ts";
 
-console.log(runGuardsCommand("claude", process.argv.slice(2).join(" ")));
+console.log(guardsCommandMessage("claude", process.argv.slice(2).join(" ")));

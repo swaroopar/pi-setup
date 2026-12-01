@@ -17,6 +17,7 @@ const HOOK_REGISTRATIONS = {
 		["Edit|Write|MultiEdit", "no-comments.ts"],
 	],
 	Stop: [[undefined, "require-skills.ts"]],
+	UserPromptSubmit: [[undefined, "guards-question.ts", "fail-open"]],
 };
 
 function nodeIsNewEnough() {
@@ -24,8 +25,9 @@ function nodeIsNewEnough() {
 	return major > MIN_NODE[0] || (major === MIN_NODE[0] && minor >= MIN_NODE[1]);
 }
 
-function hookGroup(matcher, script) {
-	const group = { hooks: [{ type: "command", command: `"${process.execPath}" --no-warnings "${join(HOOKS_DIR, script)}" || exit 2` }] };
+function hookGroup(matcher, script, failureMode = "fail-closed") {
+	const run = `"${process.execPath}" --no-warnings "${join(HOOKS_DIR, script)}"`;
+	const group = { hooks: [{ type: "command", command: failureMode === "fail-open" ? run : `${run} || exit 2` }] };
 	return matcher ? { matcher, ...group } : group;
 }
 
@@ -33,8 +35,9 @@ function guardsCommandMarkdown() {
 	const script = `"${process.execPath}" --no-warnings "${join(ROOT, "scripts", "guards.ts")}" $ARGUMENTS`;
 	return [
 		"---",
-		"description: Turn the agent guards (require-skills, no-comments) on or off in Claude Code",
+		"description: Turn the agent guards (require-skills, no-comments) on or off in this Claude Code session",
 		"argument-hint: on | off",
+		"disable-model-invocation: true",
 		"allowed-tools: Bash",
 		"---",
 		`!\`${script}\``,
@@ -61,7 +64,7 @@ settings.attribution = { commit: "", pr: "" };
 settings.hooks ??= {};
 for (const [event, entries] of Object.entries(HOOK_REGISTRATIONS)) {
 	const kept = (settings.hooks[event] ?? []).filter((group) => !pointsAtThisRepo(group));
-	settings.hooks[event] = [...kept, ...entries.map(([matcher, script]) => hookGroup(matcher, script))];
+	settings.hooks[event] = [...kept, ...entries.map(([matcher, script, failureMode]) => hookGroup(matcher, script, failureMode))];
 }
 writeFileSync(SETTINGS, `${JSON.stringify(settings, null, 2)}\n`);
 console.log(`registered ${HOOKS_DIR} hooks in ${SETTINGS}`);

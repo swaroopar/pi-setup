@@ -5,7 +5,6 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-process.env.AGENT_GUARDS_DIR = mkdtempSync(join(tmpdir(), "guards-"));
 
 const NOW_SECONDS = Math.floor(Date.now() / 1000);
 export const BASE_COMMIT = NOW_SECONDS - 2000;
@@ -62,6 +61,7 @@ export function writeTranscript(entries: object[]): string {
 }
 
 export type PiHandlers = Record<string, (event: any, ctx: any) => Promise<any>>;
+export const appendedEntries: object[] = [];
 
 export async function loadPiExtension(file: string): Promise<PiHandlers> {
 	const handlers: PiHandlers = {};
@@ -69,6 +69,7 @@ export async function loadPiExtension(file: string): Promise<PiHandlers> {
 	extension.default({
 		on: (name: string, handler: PiHandlers[string]) => (handlers[name] = handler),
 		registerCommand: (name: string, command: { handler: PiHandlers[string] }) => (handlers[`/${name}`] = command.handler),
+		appendEntry: (customType: string, data: unknown) => appendedEntries.push({ type: "custom", customType, data }),
 	});
 	return handlers;
 }

@@ -1,36 +1,45 @@
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
-
 export type GuardedTool = "claude" | "pi";
 
 const TOOL_DISPLAY_NAMES: Record<GuardedTool, string> = { claude: "Claude Code", pi: "pi" };
 
-const flagDir = () => process.env.AGENT_GUARDS_DIR ?? join(homedir(), ".config", "agent-guards");
-const offFlagPath = (tool: GuardedTool) => join(flagDir(), `off-${tool}`);
+export type GuardsSwitch = "on" | "off";
 
-export function guardsEnabled(tool: GuardedTool): boolean {
-	return !existsSync(offFlagPath(tool));
-}
+const GUARDS_COMMAND = "guards";
 
-function stateMessage(tool: GuardedTool): string {
-	const name = TOOL_DISPLAY_NAMES[tool];
-	const otherName = TOOL_DISPLAY_NAMES[tool === "claude" ? "pi" : "claude"];
-	return guardsEnabled(tool)
-		? `Guards are ON in ${name}: require-skills and no-comments are enforced in every ${name} session. ${otherName} is not affected.`
-		: `Guards are OFF in ${name}: require-skills and no-comments allow everything in every ${name} session until /guards on. ${otherName} is not affected.`;
-}
-
-export function runGuardsCommand(tool: GuardedTool, argument: string): string {
+export function parseGuardsSwitch(argument: string): GuardsSwitch | undefined {
 	const choice = argument.trim().toLowerCase();
-	const flag = offFlagPath(tool);
-	if (choice === "off") {
-		mkdirSync(flagDir(), { recursive: true });
-		writeFileSync(flag, "");
-	} else if (choice === "on") {
-		rmSync(flag, { force: true });
-	} else if (choice !== "") {
-		return `Unknown argument "${argument.trim()}". Use /guards on, /guards off, or /guards to see the state.`;
+	return choice === "on" || choice === "off" ? choice : undefined;
+}
+
+export function guardsOn(switchesInSession: GuardsSwitch[]): boolean {
+	return switchesInSession.at(-1) !== "off";
+}
+
+export function guardsSwitchesFromCommands(commands: { name: string; args: string }[]): GuardsSwitch[] {
+	return commands.flatMap((command) => {
+		const guardsSwitch = command.name === GUARDS_COMMAND ? parseGuardsSwitch(command.args) : undefined;
+		return guardsSwitch ? [guardsSwitch] : [];
+	});
+}
+
+export function guardsCommandMessage(tool: GuardedTool, argument: string): string {
+	const name = TOOL_DISPLAY_NAMES[tool];
+	const guardsSwitch = parseGuardsSwitch(argument);
+	if (guardsSwitch === "off") {
+		return `Guards are OFF in this ${name} session until /guards on. Other sessions are not affected.`;
 	}
-	return stateMessage(tool);
+	if (guardsSwitch === "on") return `Guards are ON in this ${name} session.`;
+	const unknown = argument.trim() ? `Unknown argument "${argument.trim()}". ` : "";
+	return `${unknown}Use /guards off or /guards on. It only affects this ${name} session; new sessions start with the guards on.`;
+}
+
+export const GUARDS_QUESTION =
+	"Guards on or off for this session? Type /guards on or /guards off, then send your message again.";
+
+export type SubmittedPrompt = { text: string; isInteractive: boolean };
+
+export function guardsQuestionBefore(prompt: SubmittedPrompt, switchesInSession: GuardsSwitch[]): string | undefined {
+	const answered = switchesInSession.length > 0;
+	const isGuardsCommand = new RegExp(`^/${GUARDS_COMMAND}(\\s|$)`).test(prompt.text.trimStart());
+	return !prompt.isInteractive || answered || isGuardsCommand ? undefined : GUARDS_QUESTION;
 }

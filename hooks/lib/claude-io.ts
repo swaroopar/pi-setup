@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { guardsEnabled } from "../../policy/guards-switch.ts";
+import { guardsOn, guardsSwitchesFromCommands, type GuardsSwitch } from "../../policy/guards-switch.ts";
+import { readTranscript, slashCommandsIn } from "./transcript.ts";
 
 const BLOCKING_EXIT_CODE = 2;
 
@@ -11,6 +12,7 @@ export type HookInput = {
 	tool_input?: any;
 	stop_hook_active?: boolean;
 	permission_mode?: string;
+	prompt?: string;
 };
 
 type ToolUseDecision = "deny" | "ask";
@@ -32,12 +34,20 @@ export function blockStop(reason: string): void {
 	console.log(JSON.stringify({ decision: "block", reason }));
 }
 
+export function guardsSwitchesInTranscript(transcriptPath: string | undefined): GuardsSwitch[] {
+	return guardsSwitchesFromCommands(readTranscript(transcriptPath ?? "").flatMap(slashCommandsIn));
+}
+
+function guardsOnInSession(transcriptPath: string | undefined): boolean {
+	return guardsOn(guardsSwitchesInTranscript(transcriptPath));
+}
+
 export function runHook(name: string, handle: (input: HookInput) => void): void {
-	if (!guardsEnabled("claude")) return;
 	let input: HookInput | undefined;
 	try {
 		const parsed: HookInput = JSON.parse(readFileSync(0, "utf8"));
 		input = parsed;
+		if (!guardsOnInSession(parsed.transcript_path)) return;
 		handle(parsed);
 	} catch (error) {
 		const reason = `${name} hook failed, so it can't check this call: ${error instanceof Error ? error.message : error}`;

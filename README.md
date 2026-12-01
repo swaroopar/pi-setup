@@ -32,11 +32,15 @@ Modeled on [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) (pu
   Claude hook I/O). Registered **globally** in `~/.claude/settings.json` by
   `scripts/install-claude-guards.mjs` (part of `npm run setup`), pointing at this checkout and pinned
   to the Node binary that ran the installer. A hook that crashes on a tool call asks the user
-  with the error; a crash elsewhere (or a hook that fails to load) blocks.
+  with the error; a crash elsewhere (or a hook that fails to load) blocks, except
+  `guards-question.ts`, which lets the message through so you are never locked out.
 - `policy/guards-switch.ts` + `scripts/guards.ts` + `extensions/guards.ts` — one on/off switch per
-  tool for all guards: `/guards off`, `/guards on`, `/guards` (state), no restart. The command only
-  affects the tool it runs in. State is the flag files `~/.config/agent-guards/off-claude` and
-  `off-pi`. See `docs/adr/0003-per-tool-guards-switch.md`.
+  session for all guards: `/guards off`, `/guards on`, no restart. It only affects the session it
+  runs in. A new session asks first: pi shows an on/off pop-up at start; Claude Code holds your
+  first message (`hooks/guards-question.ts`, a UserPromptSubmit hook) until you type `/guards on`
+  or `/guards off`. Non-interactive runs (pi print mode, `claude -p`) aren't asked; the guards
+  are on. Claude Code reads the `/guards` commands from the session transcript; pi stores them as `guards-switch` session entries. See
+  `docs/adr/0007-per-session-guards-switch.md`.
 - `tests/` — `npm test` (`node --test`): rule tests as case tables, plus adapter tests against
   temporary git repos.
 - `extensions/packages.json` / `scripts/install-packages.js` — extensions that are **installed

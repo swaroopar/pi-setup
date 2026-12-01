@@ -32,8 +32,9 @@ Rules:
     `improve-codebase-architecture`) ran in that turn
     (it may be waiting on you).
 
-- The user can turn the guards off and on with `/guards off` / `/guards on`. Each tool has its own
-  switch: the command only affects the tool it runs in (Claude Code or pi). Don't do it yourself.
+- The user can turn the guards off and on with `/guards off` / `/guards on`. It only affects the
+  current session. A new session asks the user first (pi: pop-up; Claude Code: the first message is
+  held until `/guards on|off`). Don't do it yourself.
 
 ## No code comments
 

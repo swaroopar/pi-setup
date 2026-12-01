@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-27). Supersedes [0002](0002-guards-switch.md).
+Superseded by [0007](0007-per-session-guards-switch.md). Was accepted (2026-11-27), superseding [0002](0002-guards-switch.md).
 
 ## Context
 
