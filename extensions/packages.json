@@ -24,6 +24,10 @@
     "description": "Powerline-style status bar extension."
   },
   {
+    "source": "npm:pi-gauge",
+    "description": "Live LLM latency (TTFT) and throughput (tokens/sec) in the status bar."
+  },
+  {
     "source": "npm:pi-checklist",
     "description": "Task checklist the agent creates and updates (checklist_create, checklist_update, checklist_read)."
   },
