@@ -68,19 +68,7 @@
     "description": "Prunes future context while preserving original tool-call history."
   },
   {
-    "source": "npm:@championswimmer/pi-speedometer",
-    "description": "Live tokens/sec and time-to-first-token in the status bar."
-  },
-  {
     "source": "git:github.com/DietrichGebert/ponytail",
     "description": "Lazy senior dev mode for AI agents -- the best code is the code you never wrote."
-  },
-  {
-    "source": "git:github.com/algal/pi-openai-server-compaction",
-    "description": "OpenAI server-side compaction with Codex-quality continuity."
-  },
-  {
-    "source": "git:github.com/championswimmer/pi-context-usage",
-    "description": "Context window usage visualization."
   }
 ]
