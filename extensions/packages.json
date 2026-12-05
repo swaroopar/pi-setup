@@ -12,10 +12,6 @@
     "description": "A structured questionnaire the model can put to you when it would otherwise guess, with typed options instead of free-form replies."
   },
   {
-    "source": "npm:pi-subagent-manager",
-    "description": "Hierarchical, steerable subagent threads for pi -- parallel agents, live agent tree, steering, resume, fork/fresh context, bundled roles."
-  },
-  {
     "source": "npm:pi-simplify",
     "description": "Reviews recently changed code for clarity, consistency, and maintainability."
   },
@@ -82,10 +78,6 @@
   {
     "source": "git:github.com/algal/pi-openai-server-compaction",
     "description": "OpenAI server-side compaction with Codex-quality continuity."
-  },
-  {
-    "source": "git:github.com/dodo-reach/pi-clarify",
-    "description": "Rewrites rough, plain-language prompts into precise technical prompts before sending to pi."
   },
   {
     "source": "git:github.com/championswimmer/pi-context-usage",
