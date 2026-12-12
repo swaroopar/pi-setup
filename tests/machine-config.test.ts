@@ -38,7 +38,7 @@ function fixture(declared: Record<string, string> = {}, forks: object[] = []) {
 		if (answer instanceof Error) throw answer;
 		return answer;
 	};
-	return { home, calls, answers, sync: () => syncMachineConfig({ home, repoRoot, runCommand }) };
+	return { home, repoRoot, calls, answers, sync: () => syncMachineConfig({ home, repoRoot, runCommand }) };
 }
 
 describe("machine config: declared files", () => {
@@ -97,6 +97,39 @@ describe("machine config: declared files", () => {
 	});
 });
 
+describe("machine config: text patches", () => {
+	const PATCH = { file: ".pi/agent/x.ts", find: "LIMIT = 4;", replace: "LIMIT = Number.MAX_SAFE_INTEGER;" };
+	const withPatch = (content?: string) => {
+		const context = fixture();
+		write(join(context.repoRoot, "machine-config", "patches.json"), JSON.stringify([PATCH]));
+		if (content !== undefined) write(join(context.home, PATCH.file), content);
+		return context;
+	};
+
+	test("replaces the text in the installed file", () => {
+		const { home, sync } = withPatch("const LIMIT = 4;\n");
+		const { written } = sync();
+		assert.equal(readFileSync(join(home, PATCH.file), "utf8"), "const LIMIT = Number.MAX_SAFE_INTEGER;\n");
+		assert.deepEqual(written, [join(home, PATCH.file)]);
+	});
+	test("a second run writes nothing", () => {
+		const { sync } = withPatch("const LIMIT = 4;\n");
+		sync();
+		assert.deepEqual(sync().written, []);
+	});
+	test("warns when the text is no longer there", () => {
+		const { home, sync } = withPatch("const LIMIT = 9;\n");
+		const { written, warnings } = sync();
+		assert.deepEqual(written, []);
+		assert.equal(readFileSync(join(home, PATCH.file), "utf8"), "const LIMIT = 9;\n");
+		assert.match(warnings.join("\n"), /not applied/);
+	});
+	test("warns when the file is missing", () => {
+		const { warnings } = withPatch().sync();
+		assert.match(warnings.join("\n"), /file not found/);
+	});
+});
+
 describe("machine config: models overlay", () => {
 	test("copies the private models.json with owner-only permissions", () => {
 		const { home, sync } = fixture();
@@ -146,7 +179,7 @@ describe("machine config: forks", () => {
 		sync();
 		assert.deepEqual(readJson(settingsPath(home)).packages, ["npm:a", FORK.packageEntry]);
 	});
-	test("fast-forwards an existing clean checkout and rebuilds", () => {
+	test("follows the remote branch of an existing clean checkout and rebuilds", () => {
 		const { home, calls, sync } = fixture({}, [FORK]);
 		const directory = join(home, FORK.directory);
 		mkdirSync(join(directory, ".git"), { recursive: true });
@@ -156,8 +189,7 @@ describe("machine config: forks", () => {
 			[
 				`-C ${directory} status --porcelain`,
 				`-C ${directory} fetch origin`,
-				`-C ${directory} checkout feat`,
-				`-C ${directory} merge --ff-only origin/feat`,
+				`-C ${directory} checkout --detach origin/feat`,
 				"install",
 				"run build",
 			],

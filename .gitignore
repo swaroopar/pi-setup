@@ -7,3 +7,4 @@ node_modules/
 __pycache__/
 models.json
 auth.json
+!machine-config/home/.pi/agent/npm/node_modules/

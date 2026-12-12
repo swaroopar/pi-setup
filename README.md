@@ -55,7 +55,7 @@ Modeled on [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) (pu
 - `AGENTS.md` — project-level instructions pi auto-loads (`CLAUDE.md` imports it for Claude Code).
   Holds the required-skills order.
 - `machine-config/` — config that `scripts/sync-machine-config.js` writes under `~/`: `home/` mirrors the home
-  directory (`{{HOME}}` is filled in), `forks.json` lists forked packages to clone and build. `models.json` holds
+  directory (`{{HOME}}` is filled in), `patches.json` lists package text patches, `forks.json` lists forked packages to clone and build. `models.json` holds
   API keys, is never committed, and is copied from `~/.pi-setup.local/models.json` if present.
 - `docs/adr/` — architecture decision records.
 
@@ -155,6 +155,7 @@ entry to `"skills": []` (see step 1); the logic lives in `scripts/pi-package-fil
 
 Step 3 writes the machine config: `machine-config/home/` mirrors the home directory (`{{HOME}}` is filled in) and holds
 the extension settings, global rules and a few pi files, merged so the repo wins only for the keys it declares;
+`machine-config/patches.json` lists text replacements applied to installed package files;
 `machine-config/forks.json` lists forked packages to clone, build and put in `~/.pi/agent/settings.json`. API keys are
 never in the repo: `models.json` is copied from `~/.pi-setup.local/`. See `docs/adr/0008-machine-config-sync.md`.
 

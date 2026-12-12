@@ -1,0 +1,7 @@
+[
+  {
+    "file": ".pi/agent/npm/node_modules/pi-loop-police/extensions/loop-police.ts",
+    "find": "const MAX_AUTO_RECOVERIES = 4;",
+    "replace": "const MAX_AUTO_RECOVERIES = Number.MAX_SAFE_INTEGER;"
+  }
+]

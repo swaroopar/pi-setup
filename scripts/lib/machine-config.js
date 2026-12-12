@@ -55,6 +55,24 @@ function syncDeclaredFiles({ declaredDirectory, home, report }) {
   }
 }
 
+function syncTextPatches({ patches, home, report }) {
+  for (const { file, find, replace } of patches) {
+    const target = path.join(home, file)
+    if (!fs.existsSync(target)) {
+      report.warnings.push(`skipped patch of ${file}: file not found`)
+      continue
+    }
+    const text = fs.readFileSync(target, 'utf8')
+    if (text.includes(replace)) continue
+    if (!text.includes(find)) {
+      report.warnings.push(`patch of ${file} not applied: "${find}" not found`)
+      continue
+    }
+    fs.writeFileSync(target, text.replace(find, () => replace))
+    report.written.push(target)
+  }
+}
+
 function syncModelsOverlay({ home, report }) {
   const overlay = path.join(home, '.pi-setup.local', 'models.json')
   const target = path.join(home, '.pi', 'agent', 'models.json')
@@ -75,8 +93,7 @@ function syncFork({ fork, home, runCommand, report }) {
       return true
     } else {
       runCommand('git', ['-C', directory, 'fetch', 'origin'])
-      runCommand('git', ['-C', directory, 'checkout', fork.branch])
-      runCommand('git', ['-C', directory, 'merge', '--ff-only', `origin/${fork.branch}`])
+      runCommand('git', ['-C', directory, 'checkout', '--detach', `origin/${fork.branch}`])
     }
     runCommand('npm', ['install'], { cwd: directory })
     runCommand('npm', ['run', 'build'], { cwd: directory })
@@ -103,6 +120,7 @@ function syncMachineConfig({ home, repoRoot, runCommand }) {
   const report = { written: [], warnings: [] }
   const configRoot = path.join(repoRoot, 'machine-config')
   syncDeclaredFiles({ declaredDirectory: path.join(configRoot, 'home'), home, report })
+  syncTextPatches({ patches: readJson(path.join(configRoot, 'patches.json'), []), home, report })
   syncModelsOverlay({ home, report })
   const settingsFile = path.join(home, '.pi', 'agent', 'settings.json')
   for (const fork of readJson(path.join(configRoot, 'forks.json'), [])) {
