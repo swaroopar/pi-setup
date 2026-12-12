@@ -5,3 +5,5 @@
 .pi/tasks/
 node_modules/
 __pycache__/
+models.json
+auth.json

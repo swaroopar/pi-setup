@@ -1,0 +1,29 @@
+# Global rules
+
+## World knowledge
+
+- Always use `web_search` before answering questions about current facts, versions, prices, APIs, or anything that may have changed after your training cutoff.
+- Do not answer time-sensitive or factual questions from memory alone. Search first, then answer with sources.
+- For research tasks, prefer `web_search` with 2-4 varied query angles over a single query.
+
+## Subagents
+
+The `path` argument to `agent_spawn` controls the child's context. There is no separate flag.
+
+- **Fresh (no inherited history):** a single-segment absolute path, `/<name>` (e.g. `/impl-feature`). The child sees ONLY the task text.
+- **Fork (inherit the conversation):** a path under `/root`, `/root/<name>`. The child inherits this conversation's history.
+- Write the task text so it stands alone: the child sees nothing else. Put goal, files and constraints in it.
+- Default to fresh. Fork only when the task genuinely needs the conversation history.
+
+## Bead dispatch
+
+- Each bead gets exactly ONE sub-agent, on its own fresh single-segment path (e.g. `/impl-<bead-id>`).
+- Never dispatch a bead to a path under `/root` — that forks the orchestrator's whole conversation into the child.
+
+## Beads
+
+- Project name = the folder name of the current git repo root (the working directory's folder name if not in a git repo).
+- If `~/beads/<project-name>` exists, track tasks with bd there. Always run: `bd -C ~/beads/<project-name> <command>`.
+- Run `bd -C ~/beads/<project-name> prime` at session start for the workflow.
+- Never create .beads/ or edit AGENTS.md inside the repo for beads.
+- If `~/beads/<project-name>` does not exist, do not use beads.

@@ -68,8 +68,8 @@
     ]
   },
   {
-    "source": "npm:pi-context-prune",
-    "description": "Prunes future context while preserving original tool-call history."
+    "source": "npm:pi-blackhole",
+    "description": "Deterministic zero-cost compaction plus session recall and optional observational memory."
   },
   {
     "source": "git:github.com/DietrichGebert/ponytail",

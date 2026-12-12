@@ -1,0 +1,10 @@
+{
+  "maxConcurrent": 3,
+  "maxThreads": 3,
+  "subagentMode": "orchestration",
+  "threadLimitPolicy": "rotate",
+  "subagentExtensions": [
+    "{{HOME}}/.pi/agent/npm/node_modules/pi-blackhole/dist/index.js",
+    "{{HOME}}/.pi/agent/npm/node_modules/pi-loop-police/extensions/index.ts"
+  ]
+}

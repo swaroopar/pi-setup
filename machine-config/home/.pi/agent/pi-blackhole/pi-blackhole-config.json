@@ -1,0 +1,7 @@
+{
+  "memory": true,
+  "model": {
+    "provider": "splash-9101",
+    "id": "local/Qwen4-35B-A3B-4bit"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "theme": "dark",
+  "defaultProvider": "ai-hub",
+  "defaultModel": "qwen-3.6-35b-sovereign"
+}

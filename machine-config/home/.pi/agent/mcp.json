@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "rea": {
+      "enabled": false,
+      "command": "rea",
+      "args": ["--mcp"],
+      "description": "Reverse engineer anything — inspect native binaries, JavaScript/Electron apps, firmware, Android, WASM, EVM, and runtime behavior"
+    }
+  }
+}

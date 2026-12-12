@@ -77,3 +77,25 @@ scripts/install-skills.sh
 # /Users/you/.agents/skills/shipper
 # /Users/you/.agents/skills/dependabot
 ```
+
+# sync-machine-config.js
+
+Writes the declared machine config into the home directory, so a second laptop ends up like this one:
+
+- every file under `machine-config/home/` goes to the same path under `~/`, with `{{HOME}}` replaced by the
+  home directory. `.json` files are merged: values in the repo win for the keys it lists, every other key stays.
+  Other files (`.md`) are overwritten whole. A file inside `~/.pi/agent/npm/node_modules/<package>/` is skipped with
+  a warning until that package is installed;
+- `~/.pi-setup.local/models.json` is copied to `~/.pi/agent/models.json` (mode 600). This file is never in the repo;
+  without it the script only warns;
+- each fork in `machine-config/forks.json` is cloned (or fast-forwarded when its checkout is clean), built with
+  `npm install && npm run build`, and its path replaces the npm entry in `~/.pi/agent/settings.json`'s `packages`.
+
+Run it after `install-packages.js` (`npm run setup` does). It is safe to re-run: a second run writes nothing. Its logic
+is `scripts/lib/machine-config.js` (`syncMachineConfig({ home, repoRoot, runCommand })`), tested against a temporary home.
+
+```bash
+node scripts/sync-machine-config.js
+# wrote /Users/you/.pi/agent/settings.json
+# warning: no models.json: put yours at /Users/you/.pi-setup.local/models.json and re-run
+```

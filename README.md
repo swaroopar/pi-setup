@@ -54,6 +54,9 @@ Modeled on [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) (pu
   by `scripts/generate-workflow-json.js` instead of being declared in `package.json`.
 - `AGENTS.md` — project-level instructions pi auto-loads (`CLAUDE.md` imports it for Claude Code).
   Holds the required-skills order.
+- `machine-config/` — config that `scripts/sync-machine-config.js` writes under `~/`: `home/` mirrors the home
+  directory (`{{HOME}}` is filled in), `forks.json` lists forked packages to clone and build. `models.json` holds
+  API keys, is never committed, and is copied from `~/.pi-setup.local/models.json` if present.
 - `docs/adr/` — architecture decision records.
 
 ### How `require-skills` decides
@@ -97,7 +100,7 @@ Clone this repo, then run the one command:
 npm run setup
 ```
 
-That's `package.json`'s `scripts.setup`, which chains all six underlying steps:
+That's `package.json`'s `scripts.setup`, which chains all seven underlying steps:
 
 ```bash
 # 1. Register this repo as a pi package (its extensions; step 2 filters its skills out)
@@ -105,23 +108,27 @@ pi install .
 
 # 2. Bulk-install the extensions that just come from npm/GitHub as-is, then write the resource
 #    filters into ~/.pi/agent/settings.json (incl. "skills": [] on this repo's own entry, since
-#    step 4 already gives pi these skills via ~/.agents/skills)
+#    step 5 already gives pi these skills via ~/.agents/skills)
 node scripts/install-packages.js
 
-# 3. Materialize the saved workflows (separate mechanism, see workflows/README.md)
+# 3. Write the machine config (extension settings, global rules, the pi-subagent-manager fork) into ~/.pi/
+#    -- see machine-config/ and docs/adr/0008-machine-config-sync.md
+node scripts/sync-machine-config.js
+
+# 4. Materialize the saved workflows (separate mechanism, see workflows/README.md)
 node scripts/generate-workflow-json.js
 
-# 4. Copy skills/ into the flat skill directories Claude Code / pi load from directly
+# 5. Copy skills/ into the flat skill directories Claude Code / pi load from directly
 scripts/install-skills.sh
 
-# 5. Register the Claude Code hooks, turn off Claude's commit/PR attribution, install /guards (global)
+# 6. Register the Claude Code hooks, turn off Claude's commit/PR attribution, install /guards (global)
 node scripts/install-claude-guards.mjs
 
-# 6. Register githooks/commit-msg as a global git hook (all repos, needs git >= 2.54)
+# 7. Register githooks/commit-msg as a global git hook (all repos, needs git >= 2.54)
 scripts/install-git-hooks.sh
 ```
 
-Step 6 blocks any commit whose author or committer is not your `git config user.name` and
+Step 7 blocks any commit whose author or committer is not your `git config user.name` and
 `user.email`, or whose message has a `*-by:` trailer (`Co-authored-by`, `Signed-off-by`,
 `Assisted-by`, ...) that isn't exactly your name and email, or a "Generated with
 Claude/Copilot/..." line. It uses git's config-based hooks (`hook.<name>.command`), so each
@@ -132,7 +139,7 @@ the same way `git:github.com/DietrichGebert/ponytail` shows up there today (use 
 git:github.com/<your-github-user>/pi-setup` instead if you'd rather pi manage its own clone under
 `~/.pi/agent/git/` than point at this working copy). From then on, every pi session loads
 `extensions/` from this repo automatically. Its `skills/` are filtered out of the package entry
-(`"skills": []`, written by step 2), because step 4 already gives pi the same skills through
+(`"skills": []`, written by step 2), because step 5 already gives pi the same skills through
 `~/.agents/skills/`, and loading both makes pi warn about duplicate skills. Re-running setup
 resets that entry's filters, so don't hand-edit them with `pi config`. `pi update` pulls future
 changes; `pi remove <source>` uninstalls it; `pi config` toggles resources of the other packages.
@@ -146,11 +153,16 @@ filter object form straight into `~/.pi/agent/settings.json` — see `extensions
 config` TUI step needed; it's all file-based and idempotent. It also sets this repo's own
 entry to `"skills": []` (see step 1); the logic lives in `scripts/pi-package-filters.js`.
 
-Step 3 is separate because saved `Workflow` definitions aren't a `"pi"`-field resource type — no
+Step 3 writes the machine config: `machine-config/home/` mirrors the home directory (`{{HOME}}` is filled in) and holds
+the extension settings, global rules and a few pi files, merged so the repo wins only for the keys it declares;
+`machine-config/forks.json` lists forked packages to clone, build and put in `~/.pi/agent/settings.json`. API keys are
+never in the repo: `models.json` is copied from `~/.pi-setup.local/`. See `docs/adr/0008-machine-config-sync.md`.
+
+Step 4 is separate because saved `Workflow` definitions aren't a `"pi"`-field resource type — no
 installed package declares a `"workflows"` key; `~/.pi/workflows/saved/` is user state, not
 package content. See `scripts/README.md` for details.
 
-Step 4 is how both harnesses get the skills: pi through `~/.agents/skills/` (`package.json` still
+Step 5 is how both harnesses get the skills: pi through `~/.agents/skills/` (`package.json` still
 lists them under `"pi"`, but step 2 filters them out of the package), and Claude Code, which has no
 package mechanism at all, through `~/.claude/skills/`. `scripts/install-skills.sh` copies every entry under `skills/` (including
 the non-skill `lib/` helper directory) into `~/.claude/skills/` and `~/.agents/skills/` — the latter
