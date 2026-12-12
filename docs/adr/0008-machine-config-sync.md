@@ -21,10 +21,11 @@ and an internal host, so it cannot live here.
 - `models.json` is never committed. It is copied from `~/.pi-setup.local/models.json`, which sits outside the repo.
   `tests/no-secrets.test.ts` fails the test run when a tracked file holds an API key or token, or is named
   `models.json` or `auth.json`.
-- pi-loop-police is configured through its `loop-police.json`. One limit, `MAX_AUTO_RECOVERIES`, is hard-coded, so
-  `machine-config/patches.json` lists a text replacement that raises it to `Number.MAX_SAFE_INTEGER`. Without it the
-  agent stops after four loops in a row and waits for the user. The script applies a patch again on every run, so a
-  package update does not lose it. When the text is not found any more, it warns instead of failing.
+- pi-loop-police is configured through its `loop-police.json`. Its published code restarts the agent right inside the
+  message handler, which pi 1.10 cancels, so the agent stays stopped after "Operation aborted". `machine-config/patches.json`
+  lists text replacements that move the restart into an `agent_settled` handler and never cap the number of restarts.
+  The script applies a patch again on every run, so a package update does not lose it. When the text is not found
+  any more, it warns instead of failing.
 - A fork is listed in `machine-config/forks.json`. The script clones it, moves a clean checkout to the remote branch (detached, so a rebased or force-pushed branch still works), builds it, and
   replaces the npm entry in `~/.pi/agent/settings.json` with the local path. A checkout with local changes is left alone.
   When the fork's change is released on npm, delete the entry and add the package to `extensions/packages.json`.

@@ -1,7 +1,17 @@
 [
   {
     "file": ".pi/agent/npm/node_modules/pi-loop-police/extensions/loop-police.ts",
-    "find": "const MAX_AUTO_RECOVERIES = 4;",
-    "replace": "const MAX_AUTO_RECOVERIES = Number.MAX_SAFE_INTEGER;"
+    "find": "export default function (pi: ExtensionAPI) {\n  let streamAborted = false;\n",
+    "replace": "const MAX_AUTO_RECOVERIES = Number.MAX_SAFE_INTEGER;\n\nexport default function (pi: ExtensionAPI) {\n  let pendingRecovery: string | null = null;\n  let recoveryRunStarting = false;\n  let streamAborted = false;\n"
+  },
+  {
+    "file": ".pi/agent/npm/node_modules/pi-loop-police/extensions/loop-police.ts",
+    "find": "  pi.on(\"agent_start\", reset);\n",
+    "replace": "  pi.on(\"agent_start\", () => {\n    if (recoveryRunStarting) {\n      recoveryRunStarting = false;\n      return;\n    }\n    pendingRecovery = null;\n    reset();\n  });\n\n  pi.on(\"agent_settled\", () => {\n    if (!pendingRecovery) return;\n    const content = pendingRecovery;\n    pendingRecovery = null;\n    if (consecutiveLoopCount > MAX_AUTO_RECOVERIES) {\n      pi.sendMessage({ customType: \"loop-police\", content, display: true }, { deliverAs: \"nextTurn\" });\n      return;\n    }\n    recoveryRunStarting = true;\n    pi.sendMessage({ customType: \"loop-police\", content, display: true }, { triggerTurn: true });\n  });\n"
+  },
+  {
+    "file": ".pi/agent/npm/node_modules/pi-loop-police/extensions/loop-police.ts",
+    "find": "      if (survivor) lastThinking = survivor;\n      pi.sendMessage(\n        { customType: \"loop-police\", content: withSuffix(advice), display: true },\n        { triggerTurn: true }\n      );\n      return { message: cleaned };",
+    "replace": "      if (survivor) lastThinking = survivor;\n      pendingRecovery = withSuffix(advice);\n      return { message: cleaned };"
   }
 ]
