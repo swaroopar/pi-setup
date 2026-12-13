@@ -1,0 +1,17 @@
+{
+  "name": "revealjs",
+  "version": "1.0.0",
+  "description": "Create polished, professional reveal.js presentations with themes, multi-column layouts, callout boxes, code highlighting, animations, speaker notes, and custom styling. Generates HTML + CSS with no build step required.",
+  "author": {
+    "name": "Ryan Brown"
+  },
+  "homepage": "https://github.com/ryanbbrown/revealjs-skill",
+  "repository": "https://github.com/ryanbbrown/revealjs-skill",
+  "license": "MIT",
+  "keywords": ["reveal.js", "presentation", "slides", "html", "slideshow"],
+  "dependencies": {
+    "cheerio": "^1.1.2",
+    "decktape": "github:ryanbbrown/decktape",
+    "playwright": "^1.57.0"
+  }
+}

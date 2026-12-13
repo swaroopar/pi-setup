@@ -5,6 +5,7 @@
   "threadLimitPolicy": "rotate",
   "subagentExtensions": [
     "{{HOME}}/.pi/agent/npm/node_modules/pi-blackhole/dist/index.js",
-    "{{HOME}}/.pi/agent/npm/node_modules/pi-loop-police/extensions/index.ts"
+    "{{HOME}}/.pi/agent/npm/node_modules/pi-loop-police/extensions/index.ts",
+    "{{HOME}}/.pi/agent/npm/node_modules/pi-checklist/dist/index.js"
   ]
 }
