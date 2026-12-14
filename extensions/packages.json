@@ -74,5 +74,9 @@
   {
     "source": "git:github.com/DietrichGebert/ponytail",
     "description": "Lazy senior dev mode for AI agents -- the best code is the code you never wrote."
+  },
+  {
+    "source": "npm:pi-subagent-manager",
+    "description": "Hierarchical, steerable subagent threads for pi."
   }
 ]

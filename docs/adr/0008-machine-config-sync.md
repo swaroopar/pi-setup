@@ -36,3 +36,8 @@ and an internal host, so it cannot live here.
   recording `runCommand`.
 - A key the repo declares cannot be changed locally for good: the next run sets it again.
 - The other laptop needs `~/.pi-setup.local/models.json` copied over by hand.
+
+## Update (2026-12-14)
+
+The pi-subagent-manager fork was released upstream (1.19.0). `forks.json` is now empty and the package is listed in
+`extensions/packages.json` as `npm:pi-subagent-manager`, so pi can show its updates.

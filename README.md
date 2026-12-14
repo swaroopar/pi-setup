@@ -111,7 +111,7 @@ pi install .
 #    step 5 already gives pi these skills via ~/.agents/skills)
 node scripts/install-packages.js
 
-# 3. Write the machine config (extension settings, global rules, the pi-subagent-manager fork) into ~/.pi/
+# 3. Write the machine config (extension settings, global rules) into ~/.pi/
 #    -- see machine-config/ and docs/adr/0008-machine-config-sync.md
 node scripts/sync-machine-config.js
 

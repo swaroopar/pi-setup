@@ -1,10 +1,1 @@
-[
-  {
-    "name": "pi-subagent-manager",
-    "url": "https://github.com/swaroopar/pi-subagent-manager.git",
-    "branch": "feat/thread-limit-policy",
-    "directory": "repositories/pi-subagent-manager",
-    "packageEntry": "../../repositories/pi-subagent-manager",
-    "replaces": "npm:pi-subagent-manager"
-  }
-]
+[]
