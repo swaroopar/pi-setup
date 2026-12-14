@@ -116,6 +116,16 @@ function ensurePackageEntry({ settingsFile, fork, report }) {
   report.written.push(settingsFile)
 }
 
+function syncRetiredPackages({ retired, settingsFile, report }) {
+  if (retired.length === 0 || !fs.existsSync(settingsFile)) return
+  const settings = readJson(settingsFile, {})
+  const packages = settings.packages ?? []
+  const next = packages.filter((entry) => !retired.includes(sourceOf(entry)))
+  if (next.length === packages.length) return
+  writeJson(settingsFile, { ...settings, packages: next })
+  report.written.push(settingsFile)
+}
+
 function syncMachineConfig({ home, repoRoot, runCommand }) {
   const report = { written: [], warnings: [] }
   const configRoot = path.join(repoRoot, 'machine-config')
@@ -123,6 +133,8 @@ function syncMachineConfig({ home, repoRoot, runCommand }) {
   syncTextPatches({ patches: readJson(path.join(configRoot, 'patches.json'), []), home, report })
   syncModelsOverlay({ home, report })
   const settingsFile = path.join(home, '.pi', 'agent', 'settings.json')
+  const retired = readJson(path.join(configRoot, 'retired-packages.json'), [])
+  syncRetiredPackages({ retired, settingsFile, report })
   for (const fork of readJson(path.join(configRoot, 'forks.json'), [])) {
     if (syncFork({ fork, home, runCommand, report })) ensurePackageEntry({ settingsFile, fork, report })
   }

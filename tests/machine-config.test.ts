@@ -25,11 +25,12 @@ function write(file: string, content: string) {
 
 const readJson = (file: string) => JSON.parse(readFileSync(file, "utf8"));
 
-function fixture(declared: Record<string, string> = {}, forks: object[] = []) {
+function fixture(declared: Record<string, string> = {}, forks: object[] = [], retired: string[] = []) {
 	const repoRoot = mkdtempSync(join(tmpdir(), "machine-config-repo-"));
 	const home = mkdtempSync(join(tmpdir(), "machine-config-home-"));
 	for (const [relative, content] of Object.entries(declared)) write(join(repoRoot, "machine-config", "home", relative), content);
 	write(join(repoRoot, "machine-config", "forks.json"), JSON.stringify(forks));
+	write(join(repoRoot, "machine-config", "retired-packages.json"), JSON.stringify(retired));
 	const calls: Call[] = [];
 	const answers: Record<string, string | Error> = {};
 	const runCommand = (command: string, args: string[], options: { cwd?: string } = {}) => {
@@ -219,5 +220,33 @@ describe("machine config: forks", () => {
 		const before = readFileSync(settingsPath(home), "utf8");
 		sync();
 		assert.equal(readFileSync(settingsPath(home), "utf8"), before);
+	});
+});
+
+describe("machine config: retired packages", () => {
+	const settingsPath = (home: string) => join(home, ".pi/agent/settings.json");
+
+	test("removes a retired string entry and keeps the others in order", () => {
+		const { home, sync } = fixture({}, [], ["npm:old"]);
+		write(settingsPath(home), JSON.stringify({ packages: ["npm:a", "npm:old", "npm:b"], theme: "dark" }));
+		sync();
+		assert.deepEqual(readJson(settingsPath(home)), { packages: ["npm:a", "npm:b"], theme: "dark" });
+	});
+	test("removes a retired entry in the object form with filters", () => {
+		const { home, sync } = fixture({}, [], ["../../repositories/old"]);
+		write(settingsPath(home), JSON.stringify({ packages: [{ source: "../../repositories/old", skills: [] }, "npm:a"] }));
+		sync();
+		assert.deepEqual(readJson(settingsPath(home)).packages, ["npm:a"]);
+	});
+	test("changes nothing when no retired entry is present", () => {
+		const { home, sync } = fixture({}, [], ["npm:old"]);
+		write(settingsPath(home), JSON.stringify({ packages: ["npm:a"] }));
+		assert.deepEqual(sync().written, []);
+		assert.deepEqual(readJson(settingsPath(home)).packages, ["npm:a"]);
+	});
+	test("does nothing when settings.json does not exist", () => {
+		const { home, sync } = fixture({}, [], ["npm:old"]);
+		assert.deepEqual(sync().written, []);
+		assert.equal(existsSync(settingsPath(home)), false);
 	});
 });

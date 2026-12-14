@@ -45,3 +45,7 @@ The pi-subagent-manager fork was released upstream (1.19.0). `forks.json` is now
 The pi-loop-police patches are now code in the fork `swaroopar/pi-loop-police`, which pi loads as `git:github.com/swaroopar/pi-loop-police`
 (`extensions/packages.json`), so pi can show its updates. `patches.json` is empty and `loop-police.json` is written into the git
 package directory. A fork that needs no build is a git package; `forks.json` is only for forks that must be built.
+
+`machine-config/retired-packages.json` lists sources that the script removes from `packages` in `~/.pi/agent/settings.json`, so a
+machine set up before a move to a fork or back to npm does not load the same extension twice. It only edits the settings;
+it does not run `pi remove` and does not delete files.

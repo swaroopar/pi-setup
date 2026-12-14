@@ -156,7 +156,8 @@ entry to `"skills": []` (see step 1); the logic lives in `scripts/pi-package-fil
 Step 3 writes the machine config: `machine-config/home/` mirrors the home directory (`{{HOME}}` is filled in) and holds
 the extension settings, global rules and a few pi files, merged so the repo wins only for the keys it declares;
 `machine-config/patches.json` lists text replacements applied to installed package files;
-`machine-config/forks.json` lists forked packages to clone, build and put in `~/.pi/agent/settings.json`. API keys are
+`machine-config/forks.json` lists forked packages to clone, build and put in `~/.pi/agent/settings.json`;
+`machine-config/retired-packages.json` lists package sources to remove from it. API keys are
 never in the repo: `models.json` is copied from `~/.pi-setup.local/`. See `docs/adr/0008-machine-config-sync.md`.
 
 Step 4 is separate because saved `Workflow` definitions aren't a `"pi"`-field resource type — no
