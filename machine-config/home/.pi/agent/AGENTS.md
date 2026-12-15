@@ -14,6 +14,11 @@ The `path` argument to `agent_spawn` controls the child's context. There is no s
 - **Fork (inherit the conversation):** a path under `/root`, `/root/<name>`. The child inherits this conversation's history.
 - Write the task text so it stands alone: the child sees nothing else. Put goal, files and constraints in it.
 - Default to fresh. Fork only when the task genuinely needs the conversation history.
+- One subagent, one narrow task: one question, one file or area, one deliverable.
+- Never hand a subagent a "review everything" or "find all X" task. Split it into several narrow subagents.
+- State the exact question, the files to look at, and what to return in the task text.
+- Set a size limit in the task text, for example "answer in under 200 words".
+- If a task needs more than about 10 tool calls, split it.
 
 ## Bead dispatch
 
