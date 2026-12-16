@@ -1,0 +1,6 @@
+{
+  "subagentMinutes": 30,
+  "mainMinutes": 0,
+  "warnRatio": 0.8,
+  "graceCalls": 3
+}

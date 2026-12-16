@@ -92,3 +92,26 @@ time; block streaks reached 290.
 **Prediction:** re-send rate after a block drops from 55% to ≤25%; no streak > 5.
 
 **Observed:** _pending_
+
+## 2026-12-16 — Subagent time budget (30 min) with elapsed-time signal
+
+**Change:** new `extensions/time-budget.ts`, loaded in subagents (`subagentExtensions.allow`).
+In subagent sessions every tool result ends with `[time budget] elapsed Ns of 1800s`; at 80%
+it adds "finish the current step, then reply with a handover"; after 30 min tool calls are
+blocked with a handover request, and the run is stopped after 3 more calls. Config:
+`~/.pi/agent/time-budget.json`. Main sessions: off (`mainMinutes: 0`).
+
+**Why:** subagent loop rate rises sharply with runtime — loop events per 100 turns:
+<10 min 0.7, 10–30 min 1.1, 30–60 min 13.3, >60 min 15.1 (153 subagent sessions; one ran 12 h).
+Anthropic reports Claude Opus 5.5 is "highly responsive to information about elapsed time"
+(Prompting Claude Opus 5.5 → Time signals for multiagent harnesses; DRACO: −47% time, −60%
+cost, −4.1 score points). Untested on Qwen — this entry is that test.
+
+**Prediction:**
+
+- No subagent runs past ~32 min.
+- ≥70% of subagents that hit the limit reply with a handover (not aborted).
+- Subagent median duration drops; loop events per 100 turns in subagents drop below 3.
+- Watch: tasks cut short with worse results (check handover quality by hand on a few).
+
+**Observed:** _pending_

@@ -13,7 +13,10 @@ const GIT_PATH = /^git\/(github\.com\/[^/]+\/[^/]+)\//;
 
 const readJson = (relative: string) => JSON.parse(readFileSync(join(REPO_ROOT, relative), "utf8"));
 
+const LOCAL_SETUP_PREFIX = "{{HOME}}/repositories/pi-setup/";
+
 function packageSourceOf(extensionPath: string): string | undefined {
+	if (extensionPath.startsWith(LOCAL_SETUP_PREFIX)) return "../../repositories/pi-setup";
 	if (!extensionPath.startsWith(AGENT_DIR_PREFIX)) return undefined;
 	const relative = extensionPath.slice(AGENT_DIR_PREFIX.length);
 	const npmName = relative.match(NPM_PATH)?.[1];

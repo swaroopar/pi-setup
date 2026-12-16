@@ -12,7 +12,9 @@
       "$PI_CODING_AGENT_DIR/npm/node_modules/pi-powerline-footer/index.ts",
       "$PI_CODING_AGENT_DIR/npm/node_modules/pi-rtk-optimizer/index.ts",
       "$PI_CODING_AGENT_DIR/npm/node_modules/pi-simplify/dist/index.js",
-      "$PI_CODING_AGENT_DIR/npm/node_modules/pi-web-access/dist/index.js"
+      "$PI_CODING_AGENT_DIR/npm/node_modules/pi-web-access/dist/index.js",
+      "{{HOME}}/repositories/pi-setup/extensions/harness-stamp.ts",
+      "{{HOME}}/repositories/pi-setup/extensions/time-budget.ts"
     ],
     "deny": [
       "$PI_CODING_AGENT_DIR/npm/node_modules/pi-gauge/dist/index.js"

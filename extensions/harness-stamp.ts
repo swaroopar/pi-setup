@@ -95,6 +95,7 @@ export function buildStamp(agentDir: string, setupDir: string, model: Model, pro
 		piSetupCode: hashOf(run("git", ["rev-parse", "HEAD:extensions", "HEAD:policy", "HEAD:skills"], setupDir) ?? ""),
 		model: hashOf({ model: model?.id ?? null, provider: model?.provider ?? null, modelSettings }),
 		server: hashOf(splash ?? {}),
+		timeBudget: hashOf(readJson(join(agentDir, "time-budget.json")) ?? {}),
 	};
 	return {
 		version: hashOf(components),
@@ -104,6 +105,7 @@ export function buildStamp(agentDir: string, setupDir: string, model: Model, pro
 		piSetupCommit: gitState(setupDir)?.commit ?? null,
 		piSetupDirty: gitState(setupDir)?.dirty ?? null,
 		compactAfterTokens: blackhole?.compactAfterTokens ?? null,
+		timeBudget: readJson(join(agentDir, "time-budget.json")),
 		modelSettings,
 		server: splash,
 	};
