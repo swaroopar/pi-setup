@@ -57,3 +57,38 @@ It also costs ~3.6k chars of tool description in every prompt.
 **Check:** after ~20 new sessions, edit error rate in `sessions.jsonl` / the top-errors table.
 
 **Observed:** _pending_
+
+## 2026-12-16 — Prompt diet: drop unused packages and skills
+
+**Change:** removed packages `pi-dynamic-workflows`, `pi-background-monitor`,
+`ponytail`; agent-stuff skills set to none; top-level `skills` excludes unused
+`~/.agents/skills` entries (code-mate-*, find-skills, herdr-*, office-transform,
+reverse-engineer-anything, skill-creator).
+
+**Why:** sessions started at ~19.6k tokens (p90 29k) before any work, and loops
+rise from ~1 to ~6 per 100 turns once context passes 32k. In the last 30 days
+(229 sessions): bgmon tools 6 calls in 1 session, workflow 19 calls (no longer
+used), ponytail and 22 of 36 skills never read. Probe after the change: 11.1k
+tokens (24 tools, 13 skills).
+
+**Prediction:**
+
+- First-turn context drops from ~19.6k to ~12k tokens in project sessions.
+- Loop events per 100 turns drop (shared with the 64k compaction change;
+  compare the <32k and 32–64k buckets).
+- No task needs a removed skill/tool (watch for the model asking for them).
+
+**Observed:** _pending_
+
+## 2026-12-16 — loop-police: escalate ignored tool-loop warnings
+
+**Change:** loop-police pinned to `6621a44`: when the model re-sends the same
+blocked call twice in a row, the block result becomes the stronger
+`⚠️ TOOL CALL LOOP ({count}x, IGNORED)` message (`TOOL_LOOP_ESCALATE=2`).
+
+**Why:** after a tool-loop block the model re-sent the exact same call 55% of the
+time; block streaks reached 290.
+
+**Prediction:** re-send rate after a block drops from 55% to ≤25%; no streak > 5.
+
+**Observed:** _pending_

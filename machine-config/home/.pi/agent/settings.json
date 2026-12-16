@@ -6,13 +6,6 @@
     "npm:pi-simplify@0.2.3",
     "npm:pi-rtk-optimizer@0.9.0",
     "npm:pi-powerline-footer@0.22.0",
-    {
-      "source": "npm:@quintinshaw/pi-dynamic-workflows@3.17.0",
-      "skills": [
-        "-skills/workflow-patterns/SKILL.md",
-        "-skills/workflow-authoring/SKILL.md"
-      ]
-    },
     "npm:pi-fff@0.1.14",
     {
       "source": "git:github.com/mitsuhiko/agent-stuff@0865c849befd2021490679f96a8dee58c84ac857",
@@ -27,19 +20,12 @@
         "+extensions/files.ts",
         "-extensions/subagent.ts"
       ],
-      "skills": [
-        "skills/github",
-        "skills/native-web-search",
-        "skills/uv",
-        "skills/web-browser"
-      ],
+      "skills": [],
       "themes": [
         "-themes/nightowl.json"
       ]
     },
     "npm:pi-checklist@4.3.0",
-    "npm:pi-background-monitor@1.5.0",
-    "git:github.com/DietrichGebert/ponytail@c01848810e995f356b91dfcf5d1d24fa8c5dda67",
     "npm:pi-gauge@0.5.0",
     {
       "source": "../../repositories/pi-setup",
@@ -47,8 +33,19 @@
     },
     "npm:pi-subagent-manager@1.20.0",
     "npm:pi-blackhole@0.6.0",
-    "git:github.com/swaroopar/pi-loop-police@3a1c081fc3b001d5b2aa895a60ce4990c6eeb8ba"
+    "git:github.com/swaroopar/pi-loop-police@6621a443fb3545be1bafe3acf54d95283d867abd"
   ],
   "defaultProvider": "ai-hub",
-  "defaultModel": "qwen-3.6-35b-sovereign"
+  "defaultModel": "qwen-3.6-35b-sovereign",
+  "skills": [
+    "-{{HOME}}/.agents/skills/code-mate-github-copilot",
+    "-{{HOME}}/.agents/skills/code-mate-pi",
+    "-{{HOME}}/.agents/skills/find-skills",
+    "-{{HOME}}/.agents/skills/herdr-automations",
+    "-{{HOME}}/.agents/skills/herdr-gpui-browser",
+    "-{{HOME}}/.agents/skills/herdr-mods",
+    "-{{HOME}}/.agents/skills/office-transform",
+    "-{{HOME}}/.agents/skills/reverse-engineer-anything",
+    "-{{HOME}}/.agents/skills/skill-creator"
+  ]
 }

@@ -15,7 +15,6 @@
       "$PI_CODING_AGENT_DIR/npm/node_modules/pi-web-access/dist/index.js"
     ],
     "deny": [
-      "$PI_CODING_AGENT_DIR/npm/node_modules/pi-background-monitor/dist/index.js",
       "$PI_CODING_AGENT_DIR/npm/node_modules/pi-gauge/dist/index.js"
     ]
   },

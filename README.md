@@ -134,7 +134,7 @@ Claude/Copilot/..." line. It uses git's config-based hooks (`hook.<name>.command
 repo's own `.git/hooks/commit-msg` still runs too; `core.hooksPath` is left alone.
 
 Step 1 registers this checkout's path in the `packages` array in `~/.pi/agent/settings.json` —
-the same way `git:github.com/DietrichGebert/ponytail` shows up there today (use `pi install
+the same way `git:github.com/mitsuhiko/agent-stuff` shows up there today (use `pi install
 git:github.com/<your-github-user>/pi-setup` instead if you'd rather pi manage its own clone under
 `~/.pi/agent/git/` than point at this working copy). From then on, every pi session loads
 `extensions/` from this repo automatically. Its `skills/` are filtered out of the package entry
