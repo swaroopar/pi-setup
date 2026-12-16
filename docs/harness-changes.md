@@ -30,7 +30,10 @@ per-context-size loop rate.
 **Caveat:** large contexts also mean long, hard tasks; part of the signal may be
 task difficulty.
 
-**Observed:** _pending_
+**Observed (interim, 2026-12-16, 15 sessions on local/Qwen4 vs 164 before; small sample, mostly read-only work):**
+loop events per 100 turns 14.6 → 3.2 (shared with prompt diet and presence_penalty). Compaction
+fired 10×, but median peak context is still 71k: blackhole compacts only at the end of a run, so a
+long run passes 64k first. Not yet attributable to this change alone.
 
 ## 2026-12-16 — Back to pi's built-in edit tool
 
@@ -56,7 +59,9 @@ It also costs ~3.6k chars of tool description in every prompt.
 
 **Check:** after ~20 new sessions, edit error rate in `sessions.jsonl` / the top-errors table.
 
-**Observed:** _pending_
+**Observed (interim, 2026-12-16, 15 sessions on local/Qwen4 vs 164 before; small sample, mostly read-only work):**
+only 4 edit calls (0 errors) — today's work was read-only (424 bash calls). Not judgeable yet;
+malformed-call sessions 10% → 0%.
 
 ## 2026-12-16 — Prompt diet: drop unused packages and skills
 
@@ -78,7 +83,9 @@ tokens (24 tools, 13 skills).
   compare the <32k and 32–64k buckets).
 - No task needs a removed skill/tool (watch for the model asking for them).
 
-**Observed:** _pending_
+**Observed (interim, 2026-12-16, 15 sessions on local/Qwen4 vs 164 before; small sample, mostly read-only work):**
+start context median 18.6k → 12.9k tokens (predicted ~12k ✓). No sign of the model missing a
+removed tool or skill. Loop effect shared with the other changes.
 
 ## 2026-12-16 — loop-police: escalate ignored tool-loop warnings
 
@@ -91,7 +98,9 @@ time; block streaks reached 290.
 
 **Prediction:** re-send rate after a block drops from 55% to ≤25%; no streak > 5.
 
-**Observed:** _pending_
+**Observed (interim, 2026-12-16, 15 sessions on local/Qwen4 vs 164 before; small sample, mostly read-only work):**
+only 1 tool-loop block since the change (0 re-sends; before: 53% of 1,074). Tool loops nearly
+gone (1 of 15 loop events); not judgeable yet.
 
 ## 2026-12-16 — Subagent time budget (30 min) with elapsed-time signal
 
@@ -126,7 +135,9 @@ with its full long context), to stop and report to the user if a continuation ha
 and not to retry unchanged after a stop without handover. pi-distill's "Handovers" table counts
 each step.
 
-**Observed:** _pending_
+**Observed (interim, 2026-12-16, 15 sessions on local/Qwen4 vs 164 before; small sample, mostly read-only work):**
+3 budgeted subagents, all under 17 min — warning, buffer and limit never fired. Longest subagent
+today 32 min (before the budget was live; before: up to 727 min). Not judgeable yet.
 
 ## Queued — Status meter on every tool result (all sessions)
 
@@ -153,3 +164,16 @@ harness advantage reverses on lower-tier models, so this is unproven for Qwen.
 - Watch: the model commenting on the meter instead of working, or pruning/rushing work.
 
 **Observed:** _pending_
+
+## 2026-12-16 — presence_penalty 0.5 (Splash, set by hand)
+
+**Change:** Splash launch flag `--sampling-default=presence_penalty=0.5` for
+`local/Qwen4-35B-A3B-4bit` (was 0). Recorded in the harness stamp (`server` component).
+
+**Why:** Qwen's model card: "adjust the presence_penalty parameter between 0 and 2 to reduce
+endless repetition" (thinking-mode default is 0.0; higher values may cause language mixing).
+
+**Prediction:** fewer `SEMANTIC LOOP` / `THINKING LOOP` events; no language mixing.
+
+**Observed (interim, 2026-12-16):** 13 of 15 loop events today are still `SEMANTIC LOOP`
+(thinking loops) — the remaining loop type. Watch this rate; raise to ~1.0 if it does not fall.
