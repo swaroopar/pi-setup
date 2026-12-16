@@ -138,6 +138,9 @@ each step.
 **Observed (interim, 2026-12-16, 15 sessions on local/Qwen4 vs 164 before; small sample, mostly read-only work):**
 3 budgeted subagents, all under 17 min — warning, buffer and limit never fired. Longest subagent
 today 32 min (before the budget was live; before: up to 727 min). Not judgeable yet.
+Update (later, f890931c9a): first real test passed. A subagent got the warning at 24 min, wrote
+`HANDOVER:` at 30 min without hitting the limit; the orchestrator spawned a continuation that
+finished in 4 min. Limit, buffer and abort never fired.
 
 ## Queued — Status meter on every tool result (all sessions)
 
@@ -198,7 +201,10 @@ run, so today's compactions fired at 73k–118k (not 64k) and subagent loops hap
 - Watch: subagents stalling, ending without a result, or losing track after a mid-run compaction
   (repeat_same_result right after compaction).
 
-**Observed:** _pending_
+**Observed (interim, 2026-12-16, 7 subagents on f890931c9a):** works as predicted.
+8 compactions, all at 64–68k (before: 73–118k). Subagent peak context ≤ 64k (before: up to 118k).
+No stalls or early ends. Thinking loops in subagents: 0 (before: 19 of 23 events). One
+`REDUNDANT RE-READ` right after a compaction (the model re-read a file the summary dropped).
 
 ## 2026-12-16 — presence_penalty 0.5 → 1.0 (Splash, set by hand)
 
@@ -219,4 +225,7 @@ peak context and compaction points measure mid-run compaction.
 - No language mixing or degraded answers (check a few sessions by hand). If they appear, go back
   to 0.5 and try thinking effort `low` instead.
 
-**Observed:** _pending_
+**Observed (interim, 2026-12-16, 1 main session, 79 min, peak 58k):** 0 thinking loops in
+the main session (before: several at 46–50k). 0 CJK characters in any thinking or answer since
+the switch, so no language mixing. Only 2 loop events in main, both false positives:
+`agent_steer` waiting on a running subagent was blocked as `TOOL CALL LOOP`. Small sample.
