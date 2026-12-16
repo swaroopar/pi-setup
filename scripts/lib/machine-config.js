@@ -3,13 +3,13 @@
 const fs = require('fs')
 const path = require('path')
 const { readJson, writeJson } = require('./json-file.js')
+const { sourceOf, isSamePackage } = require('./package-source.js')
 
 const HOME_PLACEHOLDER = '{{HOME}}'
 const PACKAGE_DIR_PATTERN = /^(\.pi\/agent\/npm\/node_modules\/[^/]+)\//
 const PRIVATE_FILE_MODE = 0o600
 
 const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
-const sourceOf = (entry) => (typeof entry === 'string' ? entry : entry.source)
 
 function mergeDeclared(existing, declared) {
   if (!isPlainObject(existing) || !isPlainObject(declared)) return declared
@@ -107,9 +107,9 @@ function syncFork({ fork, home, runCommand, report }) {
 function ensurePackageEntry({ settingsFile, fork, report }) {
   const settings = readJson(settingsFile, {})
   const packages = settings.packages ?? []
-  const replacedIndex = packages.findIndex((entry) => sourceOf(entry) === fork.replaces)
+  const replacedIndex = packages.findIndex((entry) => isSamePackage(sourceOf(entry), fork.replaces))
   const alreadyListed = packages.some((entry) => sourceOf(entry) === fork.packageEntry)
-  const next = packages.filter((entry) => sourceOf(entry) !== fork.replaces)
+  const next = packages.filter((entry) => !isSamePackage(sourceOf(entry), fork.replaces))
   if (!alreadyListed) next.splice(replacedIndex === -1 ? next.length : replacedIndex, 0, fork.packageEntry)
   if (JSON.stringify(next) === JSON.stringify(packages)) return
   writeJson(settingsFile, { ...settings, packages: next })
@@ -120,7 +120,7 @@ function syncRetiredPackages({ retired, settingsFile, report }) {
   if (retired.length === 0 || !fs.existsSync(settingsFile)) return
   const settings = readJson(settingsFile, {})
   const packages = settings.packages ?? []
-  const next = packages.filter((entry) => !retired.includes(sourceOf(entry)))
+  const next = packages.filter((entry) => !retired.some((source) => isSamePackage(sourceOf(entry), source)))
   if (next.length === packages.length) return
   writeJson(settingsFile, { ...settings, packages: next })
   report.written.push(settingsFile)

@@ -28,7 +28,7 @@ and an internal host, so it cannot live here.
   any more, it warns instead of failing.
 - A fork is listed in `machine-config/forks.json`. The script clones it, moves a clean checkout to the remote branch (detached, so a rebased or force-pushed branch still works), builds it, and
   replaces the npm entry in `~/.pi/agent/settings.json` with the local path. A checkout with local changes is left alone.
-  When the fork's change is released on npm, delete the entry and add the package to `extensions/packages.json`.
+  When the fork's change is released on npm, delete the entry and add the pinned package to the `packages` array of `machine-config/home/.pi/agent/settings.json`.
 
 ## Consequences
 
@@ -49,3 +49,16 @@ package directory. A fork that needs no build is a git package; `forks.json` is 
 `machine-config/retired-packages.json` lists sources that the script removes from `packages` in `~/.pi/agent/settings.json`, so a
 machine set up before a move to a fork or back to npm does not load the same extension twice. It only edits the settings;
 it does not run `pi remove` and does not delete files.
+
+## Update (2026-12-16)
+
+The package list lives in one place: the `packages` array of `machine-config/home/.pi/agent/settings.json`, in the same order
+and with the same filters as on the machine. `extensions/packages.json` and `scripts/pi-package-filters.js` are gone; the sync
+writes the array whole, so the filters come with it, and `scripts/install-packages.js` only installs the sources it lists.
+
+Every remote source is pinned: `npm:<name>@<exact version>`, `git:<host/path>@<commit sha>`. pi does not move pinned packages
+on update, so the harness changes only through a commit that changes a pin. Retired sources and fork replacements are matched
+by package, ignoring the pinned version or ref, so `npm:a` also removes `npm:a@1.2.3`.
+
+The subagent-manager settings use its `subagentExtensions: { allow, deny }` form with `$PI_CODING_AGENT_DIR` paths, as the
+package writes them. The old array of absolute paths replaced that object on every sync.

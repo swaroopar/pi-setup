@@ -1,24 +1,12 @@
 #!/usr/bin/env node
 'use strict'
 
-// Bulk-installs the npm:/git: pi packages listed in extensions/packages.json via `pi install
-// <source>`, then applies any resource filters (extensions/skills/prompts/themes) declared there
-// by writing pi's documented object form for a `packages` entry directly into
-// ~/.pi/agent/settings.json -- see "Package Filtering" in `pi`'s docs/packages.md. This replaces
-// having to open `pi config`'s TUI by hand.
-// Skips sources `pi list` already reports as installed, so it's safe to re-run.
-
 const { execFileSync } = require('child_process')
-const os = require('os')
 const path = require('path')
-const { readJson, writeJson } = require('./lib/json-file.js')
-const { packageEntriesWithFilters } = require('./pi-package-filters.js')
+const { readJson } = require('./lib/json-file.js')
+const { sourceOf, isRemoteSource } = require('./lib/package-source.js')
 
-const ROOT_DIR = path.join(__dirname, '..')
-const SETTINGS_PATH = path.join(os.homedir(), '.pi', 'agent', 'settings.json')
-const THIS_REPO_FILTERS = { skills: [] }
-
-const packages = readJson(path.join(ROOT_DIR, 'extensions', 'packages.json'))
+const DECLARED_SETTINGS_PATH = path.join(__dirname, '..', 'machine-config', 'home', '.pi', 'agent', 'settings.json')
 
 function installedSources() {
   const output = execFileSync('pi', ['list'], { encoding: 'utf8' })
@@ -31,28 +19,13 @@ function installedSources() {
 }
 
 const installed = installedSources()
+const declaredSources = readJson(DECLARED_SETTINGS_PATH).packages.map(sourceOf).filter(isRemoteSource)
 
-for (const { source, description } of packages) {
+for (const source of declaredSources) {
   if (installed.has(source)) {
     console.log(`skip (already installed): ${source}`)
     continue
   }
-  console.log(`installing: ${source} -- ${description}`)
+  console.log(`installing: ${source}`)
   execFileSync('pi', ['install', source], { stdio: 'inherit' })
-}
-
-const settings = readJson(SETTINGS_PATH)
-const { entries, warnings } = packageEntriesWithFilters({
-  entries: settings.packages ?? [],
-  declaredPackages: packages,
-  thisRepoFilters: THIS_REPO_FILTERS,
-  thisRepoDir: ROOT_DIR,
-  settingsDir: path.dirname(SETTINGS_PATH),
-})
-for (const warning of warnings) console.warn(`warning: ${warning}`)
-
-if (JSON.stringify(entries) !== JSON.stringify(settings.packages ?? [])) {
-  settings.packages = entries
-  writeJson(SETTINGS_PATH, settings)
-  console.log(`updated resource filters in ${SETTINGS_PATH}`)
 }

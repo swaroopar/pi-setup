@@ -45,8 +45,9 @@ Modeled on [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) (pu
   `docs/adr/0007-per-session-guards-switch.md`.
 - `tests/` — `npm test` (`node --test`): rule tests as case tables, plus adapter tests against
   temporary git repos.
-- `extensions/packages.json` / `scripts/install-packages.js` — extensions that are **installed
-  as-is** from npm/GitHub (not vendored here), bulk-installed via `pi install <source>`.
+- `machine-config/home/.pi/agent/settings.json` `packages` / `scripts/install-packages.js` — the one
+  list of pi packages (npm/GitHub packages **installed as-is**, plus this repo), each pinned to an exact
+  version or commit, bulk-installed via `pi install <source>`.
 - `themes/` — pi themes, also declared via the `"pi"` field. Currently: `nightowl-local` (a renamed copy of
   [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff/blob/main/themes/nightowl.json)).
 - `workflows/` — `Workflow` tool scripts. **Not** part of the `"pi"` package field — pi loads saved
@@ -103,12 +104,10 @@ npm run setup
 That's `package.json`'s `scripts.setup`, which chains all seven underlying steps:
 
 ```bash
-# 1. Register this repo as a pi package (its extensions; step 2 filters its skills out)
+# 1. Register this repo as a pi package (its extensions; step 3 filters its skills out)
 pi install .
 
-# 2. Bulk-install the extensions that just come from npm/GitHub as-is, then write the resource
-#    filters into ~/.pi/agent/settings.json (incl. "skills": [] on this repo's own entry, since
-#    step 5 already gives pi these skills via ~/.agents/skills)
+# 2. Bulk-install the pinned npm/GitHub packages declared in machine-config/home/.pi/agent/settings.json
 node scripts/install-packages.js
 
 # 3. Write the machine config (extension settings, global rules) into ~/.pi/
@@ -139,19 +138,21 @@ the same way `git:github.com/DietrichGebert/ponytail` shows up there today (use 
 git:github.com/<your-github-user>/pi-setup` instead if you'd rather pi manage its own clone under
 `~/.pi/agent/git/` than point at this working copy). From then on, every pi session loads
 `extensions/` from this repo automatically. Its `skills/` are filtered out of the package entry
-(`"skills": []`, written by step 2), because step 5 already gives pi the same skills through
+(`"skills": []`, written by step 3), because step 5 already gives pi the same skills through
 `~/.agents/skills/`, and loading both makes pi warn about duplicate skills. Re-running setup
 resets that entry's filters, so don't hand-edit them with `pi config`. `pi update` pulls future
-changes; `pi remove <source>` uninstalls it; `pi config` toggles resources of the other packages.
+changes; `pi remove <source>` uninstalls it. Filters of the other packages are set in the repo too:
+a `pi config` change lasts only until the next setup.
 
-Step 2 loops over `extensions/packages.json` (currently a snapshot of this machine's own
-`~/.pi/agent/settings.json` `packages` array — prune it to taste), runs `pi install <source>` for
-each npm:/git: source not already installed, then applies any per-package resource filters
-declared there (e.g. `git:github.com/mitsuhiko/agent-stuff` is installed in full for `pi update`
-but filtered down to 6 of its 18 extensions and 4 of its 19 skills) by writing pi's documented
-filter object form straight into `~/.pi/agent/settings.json` — see `extensions/README.md`. No `pi
-config` TUI step needed; it's all file-based and idempotent. It also sets this repo's own
-entry to `"skills": []` (see step 1); the logic lives in `scripts/pi-package-filters.js`.
+Step 2 reads the `packages` array of `machine-config/home/.pi/agent/settings.json` — the only
+package list, in the same order and with the same resource filters as `~/.pi/agent/settings.json` —
+and runs `pi install <source>` for each npm:/git: source that `pi list` does not show exactly. Every
+source is pinned: `npm:<name>@<version>` or `git:<host/path>@<commit sha>`. pi does not move pinned
+packages on `pi update`, so a package changes only when a commit changes its pin. To upgrade one,
+change its version or sha there and re-run setup. Step 3 then writes the whole array, filters
+included (e.g. `git:github.com/mitsuhiko/agent-stuff` filtered down to some of its extensions and
+skills, this repo's own entry set to `"skills": []`), into `~/.pi/agent/settings.json` — see
+`extensions/README.md`. No `pi config` TUI step needed.
 
 Step 3 writes the machine config: `machine-config/home/` mirrors the home directory (`{{HOME}}` is filled in) and holds
 the extension settings, global rules and a few pi files, merged so the repo wins only for the keys it declares;
@@ -165,7 +166,7 @@ installed package declares a `"workflows"` key; `~/.pi/workflows/saved/` is user
 package content. See `scripts/README.md` for details.
 
 Step 5 is how both harnesses get the skills: pi through `~/.agents/skills/` (`package.json` still
-lists them under `"pi"`, but step 2 filters them out of the package), and Claude Code, which has no
+lists them under `"pi"`, but its `packages` entry filters them out), and Claude Code, which has no
 package mechanism at all, through `~/.claude/skills/`. `scripts/install-skills.sh` copies every entry under `skills/` (including
 the non-skill `lib/` helper directory) into `~/.claude/skills/` and `~/.agents/skills/` — the latter
 a cross-harness convention `pi` live-loads unconditionally every session alongside its own package
@@ -174,14 +175,14 @@ its own `~/.agents/.skill-lock.json`); this script writes plain directories ther
 through that tool, so these entries won't show up in its lock file. See `scripts/README.md` for
 details.
 
-`npm run setup` is idempotent — re-run it any time to pick up new skills, new entries in
-`extensions/packages.json`, or new/changed workflow files.
+`npm run setup` is idempotent — re-run it any time to pick up new skills, new or re-pinned
+packages, or new/changed workflow files.
 
 ## Status
 
 - [x] Workflows (`bead_shipper`, `bead_shipper_batch`)
 - [x] Skills (`planner`, `beader`, `shipper`, `dependabot`, `delete-comments`, `naming-analyzer`, `grill-me`, `grilling`, `improve-codebase-architecture`)
-- [x] Extensions installed from npm/GitHub (`extensions/packages.json` + `install-packages.js`)
+- [x] Extensions installed from npm/GitHub (pinned in `machine-config/home/.pi/agent/settings.json` + `install-packages.js`)
 - [x] Extensions ported into this repo (`require-skills.ts`, `no-comments.ts`, `no-auto-workflow.ts`)
 - [x] Theme (`nightowl-local`)
 - [x] `AGENTS.md` (required-skills order)

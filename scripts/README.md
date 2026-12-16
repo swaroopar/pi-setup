@@ -85,7 +85,8 @@ Writes the declared machine config into the home directory, so a second laptop e
 - every file under `machine-config/home/` goes to the same path under `~/`, with `{{HOME}}` replaced by the
   home directory. `.json` files are merged: values in the repo win for the keys it lists, every other key stays.
   Other files (`.md`) are overwritten whole. A file inside `~/.pi/agent/npm/node_modules/<package>/` is skipped with
-  a warning until that package is installed;
+  a warning until that package is installed. Arrays are replaced whole, so the pinned `packages` list in
+  `settings.json` lands on the machine exactly as declared;
 - `~/.pi-setup.local/models.json` is copied to `~/.pi/agent/models.json` (mode 600). This file is never in the repo;
   without it the script only warns;
 - each fork in `machine-config/forks.json` is cloned (or fast-forwarded when its checkout is clean), built with

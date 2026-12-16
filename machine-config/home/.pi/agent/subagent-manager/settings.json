@@ -1,11 +1,23 @@
 {
+  "maxLevels": 2,
   "maxConcurrent": 3,
   "maxThreads": 3,
   "subagentMode": "orchestration",
-  "threadLimitPolicy": "rotate",
-  "subagentExtensions": [
-    "{{HOME}}/.pi/agent/npm/node_modules/pi-blackhole/dist/index.js",
-    "{{HOME}}/.pi/agent/git/github.com/swaroopar/pi-loop-police/extensions/index.ts",
-    "{{HOME}}/.pi/agent/npm/node_modules/pi-checklist/dist/index.js"
-  ]
+  "subagentExtensions": {
+    "allow": [
+      "$PI_CODING_AGENT_DIR/git/github.com/swaroopar/pi-loop-police/extensions/index.ts",
+      "$PI_CODING_AGENT_DIR/npm/node_modules/pi-blackhole/dist/index.js",
+      "$PI_CODING_AGENT_DIR/npm/node_modules/pi-checklist/dist/index.js",
+      "$PI_CODING_AGENT_DIR/npm/node_modules/pi-fff/index.ts",
+      "$PI_CODING_AGENT_DIR/npm/node_modules/pi-powerline-footer/index.ts",
+      "$PI_CODING_AGENT_DIR/npm/node_modules/pi-rtk-optimizer/index.ts",
+      "$PI_CODING_AGENT_DIR/npm/node_modules/pi-simplify/dist/index.js",
+      "$PI_CODING_AGENT_DIR/npm/node_modules/pi-web-access/dist/index.js"
+    ],
+    "deny": [
+      "$PI_CODING_AGENT_DIR/npm/node_modules/pi-background-monitor/dist/index.js",
+      "$PI_CODING_AGENT_DIR/npm/node_modules/pi-gauge/dist/index.js"
+    ]
+  },
+  "threadLimitPolicy": "rotate"
 }

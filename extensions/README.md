@@ -4,17 +4,18 @@ Two kinds of extension live here:
 
 - **Ported source** -- custom extension code vendored directly into this folder, declared via
   `package.json`'s `"pi.extensions"` field (same mechanism as `skills/`). Currently: `require-skills.ts`, `no-comments.ts`, `no-auto-workflow.ts` (thin adapters; the rules live in `../policy/`).
-- **Installed as-is** -- extensions pulled straight from npm/GitHub, listed in `packages.json` and
-  bulk-installed via `../scripts/install-packages.js` (`pi install <source>` per entry).
+- **Installed as-is** -- extensions pulled straight from npm/GitHub, listed in the `packages` array of
+  `../machine-config/home/.pi/agent/settings.json`, each pinned to an exact npm version or git commit
+  (`npm:<name>@<version>`, `git:<host/path>@<sha>`), and bulk-installed via
+  `../scripts/install-packages.js` (`pi install <source>` per entry).
 
 ## Partial packages: only using some resources from a package
 
 `pi` doesn't support installing a package partially -- the whole checkout is what `pi update`
-keeps in sync -- but `packages.json` entries can carry `extensions`/`skills`/`prompts`/`themes`
+keeps in sync -- but `packages` entries can carry `extensions`/`skills`/`prompts`/`themes`
 filter arrays, matching the "Package Filtering" object form for a `packages` entry documented in
-pi's own `docs/packages.md`. `scripts/install-packages.js` installs the source, then writes that
-filtered object form straight into `~/.pi/agent/settings.json` for you -- no `pi config` TUI
-needed, and it's idempotent (re-running only rewrites the entry if the filter actually changed).
+pi's own `docs/packages.md`. `scripts/sync-machine-config.js` writes the whole declared `packages`
+array, filters included, into `~/.pi/agent/settings.json` -- no `pi config` TUI needed.
 
 Rules, from pi's docs:
 - Omit a key to load all of that type; use `[]` to load none.
@@ -29,7 +30,7 @@ behind the repo's `main` branch (missing `no-sleep.ts`, `continue.ts`, `goal.ts`
 older `loop.ts`/`multi-edit.ts` names that `main` renamed to `continue.ts`/`unified-edit.ts`).
 Tracking git gets upstream changes without waiting on the next npm release.
 
-Installed in full (so `pi update` keeps pulling upstream changes), but filtered via `packages.json`
+Installed in full at its pinned commit, but filtered via its `packages` entry
 to only these resources -- each key (`extensions`, `skills`, `themes`) is filtered independently; everything
 else of that type from the package is disabled:
 
