@@ -51,6 +51,21 @@ export function limitMessage(budgetS: number): string {
 	return `TIME BUDGET USED UP (${Math.round(budgetS / 60)} min). This tool call was blocked and no further tool calls will run. Reply now without any tool call. Start the reply with HANDOVER: and say what is done, what is left, and the next concrete step for whoever continues.`;
 }
 
+export function restoreClock(entries: any[]): { startedAt: number; warned: boolean } {
+	let startedAt = 0;
+	let warned = false;
+	for (const entry of entries) {
+		if (entry?.type !== "custom" || entry.customType !== ENTRY_TYPE) continue;
+		const event = entry.data?.event;
+		if (event === "start" && !startedAt) {
+			const time = Date.parse(entry.timestamp ?? "");
+			if (Number.isFinite(time)) startedAt = time;
+		}
+		if (event === "warn") warned = true;
+	}
+	return { startedAt, warned };
+}
+
 export function isSubagentSession(entries: any[]): boolean {
 	return entries.some((entry) => entry?.type === "custom" && entry.customType === SUBAGENT_MARKER);
 }
@@ -74,17 +89,24 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("session_start", async (_event, ctx) => {
 		const config = loadConfig(agentDir);
-		subagent = isSubagentSession(ctx.sessionManager.getEntries());
+		const entries = ctx.sessionManager.getEntries();
+		subagent = isSubagentSession(entries);
 		budgetS = Math.round((subagent ? config.subagentMinutes : config.mainMinutes) * 60);
+		// The clock runs once per session, not per run: loop-police and other
+		// extensions restart the run, which must not reset the budget.
+		const restored = restoreClock(entries);
+		startedAt = restored.startedAt;
+		warned = restored.warned;
+		shownFirst = startedAt > 0;
 	});
 
 	pi.on("agent_start", async () => {
 		if (!budgetS) return;
+		if (startedAt) {
+			record("resume");
+			return;
+		}
 		startedAt = Date.now();
-		warned = false;
-		shownFirst = false;
-		overCalls = 0;
-		bufferUsed = 0;
 		record("start");
 	});
 

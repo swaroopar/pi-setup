@@ -229,3 +229,18 @@ peak context and compaction points measure mid-run compaction.
 the main session (before: several at 46–50k). 0 CJK characters in any thinking or answer since
 the switch, so no language mixing. Only 2 loop events in main, both false positives:
 `agent_steer` waiting on a running subagent was blocked as `TOOL CALL LOOP`. Small sample.
+
+## 2026-12-16 — Fix: time budget clock no longer resets when a run restarts
+
+**Change:** `extensions/time-budget.ts` starts the clock once per session (first `agent_start`)
+and restores it, and the warning state, from the session's `time-budget` entries. A later
+`agent_start` records `resume` instead of restarting the clock.
+
+**Why:** loop-police restarts the run to deliver its warning. Each restart reset the clock to 0,
+so a looping subagent (the case the budget is for) never reached its limit. Seen in 3 subagents
+on 2026-12-16 (e.g. starts at 11:38, 11:41, 11:42).
+
+**Prediction:** subagents over 30 min wall-clock now always get `warn`; none run past
+30 min + 3 min buffer without `limit`. No `start` event more than once per session.
+
+**Observed:** _pending_
