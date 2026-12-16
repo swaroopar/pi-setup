@@ -114,4 +114,11 @@ cost, −4.1 score points). Untested on Qwen — this entry is that test.
 - Subagent median duration drops; loop events per 100 turns in subagents drop below 3.
 - Watch: tasks cut short with worse results (check handover quality by hand on a few).
 
+**Handover protocol (same change):** the subagent's handover reply starts with `HANDOVER:`.
+`AGENTS.md` tells the orchestrator to continue in a NEW fresh subagent whose task starts with
+`CONTINUE FROM HANDOVER:` (never `agent_steer`-resume the old one, which would restart its clock
+with its full long context), to stop and report to the user if a continuation hands over again,
+and not to retry unchanged after a stop without handover. pi-distill's "Handovers" table counts
+each step.
+
 **Observed:** _pending_

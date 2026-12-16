@@ -33,13 +33,13 @@ export function timeLine(elapsedS: number, budgetS: number, first: boolean, warn
 	if (first) line += ". Pace your work to finish and hand over inside this budget.";
 	if (warn) {
 		const left = Math.max(1, Math.round((budgetS - elapsedS) / 60));
-		line += `. About ${left} min left: finish the current step and start no new work. Then reply without tool calls with a handover: what is done, what is left, and the next concrete step.`;
+		line += `. About ${left} min left: finish the current step and start no new work. Then reply without tool calls with a handover that starts with HANDOVER: and says what is done, what is left, and the next concrete step.`;
 	}
 	return line;
 }
 
 export function limitMessage(budgetS: number): string {
-	return `TIME BUDGET USED UP (${Math.round(budgetS / 60)} min). This tool call was blocked and no further tool calls will run. Reply now without any tool call: a handover with what is done, what is left, and the next concrete step for whoever continues.`;
+	return `TIME BUDGET USED UP (${Math.round(budgetS / 60)} min). This tool call was blocked and no further tool calls will run. Reply now without any tool call. Start the reply with HANDOVER: and say what is done, what is left, and the next concrete step for whoever continues.`;
 }
 
 export function isSubagentSession(entries: any[]): boolean {

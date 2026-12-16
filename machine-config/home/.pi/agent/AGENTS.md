@@ -20,6 +20,13 @@ The `path` argument to `agent_spawn` controls the child's context. There is no s
 - Set a size limit in the task text, for example "answer in under 200 words".
 - If a task needs more than about 10 tool calls, split it.
 
+### Subagent time budget
+
+- Every subagent has a 30-minute time budget. A result that starts with `HANDOVER:` means the budget ran out before the task was done.
+- On a `HANDOVER:` result, spawn a NEW fresh subagent on a new path. Start its task with `CONTINUE FROM HANDOVER:`, then the original goal, then the handover text. Do not resume the old subagent with `agent_steer`.
+- If a continuation also ends with `HANDOVER:`, stop delegating that task. Tell the user what is done, what is left, and why it is not converging.
+- If a subagent was stopped without a handover, do not retry the same task unchanged. Split it into smaller tasks or ask the user.
+
 ## Bead dispatch
 
 - Each bead gets exactly ONE sub-agent, on its own fresh single-segment path (e.g. `/impl-<bead-id>`).
