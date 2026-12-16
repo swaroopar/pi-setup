@@ -24,7 +24,7 @@ Modeled on [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) (pu
   - `workspace.ts` — the git facts the rules need (branch window start, newest change, repo root);
   - `files.ts` — reading the current file content for comparisons.
 - `extensions/` — custom extension **source ported into this repo**, also declared via the `"pi"`
-  field (`./extensions/*.ts`). Currently: `time-budget.ts` (30-minute time budget with elapsed-time signal and handover for subagents), `harness-stamp.ts` (records the harness version in each session for pi-distill), and `require-skills.ts`, `no-comments.ts`, `no-auto-workflow.ts` — thin pi adapters over
+  field (`./extensions/*.ts`). Currently: `time-budget.ts` (30-minute time budget with elapsed-time signal and handover for subagents), `spawn-gate.ts` (blocks worker subagent spawns whose task is not small and structured), `harness-stamp.ts` (records the harness version in each session for pi-distill), and `require-skills.ts`, `no-comments.ts`, `no-auto-workflow.ts` — thin pi adapters over
   `policy/`; `extensions/lib/` holds their shared edit-input parsing and the confirm gate, and is not loaded as
   an extension.
 - `hooks/` — thin Claude Code adapters over `policy/` (`require-skills.ts`, `no-comments.ts`), run as

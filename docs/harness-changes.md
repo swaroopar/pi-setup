@@ -244,3 +244,28 @@ on 2026-12-16 (e.g. starts at 11:38, 11:41, 11:42).
 30 min + 3 min buffer without `limit`. No `start` event more than once per session.
 
 **Observed:** _pending_
+
+## 2026-12-16 — Spawn gate: worker tasks must be small and structured
+
+**Change:** new `extensions/spawn-gate.ts` (main session only; not in `subagentExtensions.allow`).
+On `agent_spawn` with a type in `gatedTypes` (coder, tasker and the custom worker types), the
+task text must contain `Goal:`, `Files:` and `Done when:` lines. Missing lines always block.
+More than 3 files or more than 2500 characters blocks with a hint to spawn `architect` first and
+split; after 2 size blocks in a row the spawn goes through (`allow-oversize`). Read-only types
+(reviewer, researcher, architect, scout, ...) are not gated. Settings in
+`~/.pi/agent/spawn-gate.json`; `/spawn-gate on|off` toggles it. Events are logged as hidden
+`spawn-gate` entries; the config is a harness-stamp component. AGENTS.md gets the format.
+
+**Why:** the prose rule "one subagent, one narrow task" did not work. Baseline from past
+sessions: 236 `coder` spawns, median task 2918 characters, none in a fixed format. Big tasks
+lead to handovers, loops and runs over 30 min.
+
+**Prediction:**
+
+- Most worker spawns pass on the first or second try (blocks per spawn under 1).
+- Median `coder` task length drops below 2500 characters.
+- Fewer `HANDOVER:` results and fewer subagent runs over 30 min per worker spawn.
+- Risk: the orchestrator just pads the three lines onto a big task. Check `allow-oversize`
+  count and a few tasks by hand.
+
+**Observed:** _pending_

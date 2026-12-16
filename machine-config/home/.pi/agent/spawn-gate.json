@@ -1,0 +1,8 @@
+{
+	"enabled": true,
+	"gatedTypes": ["coder", "tasker", "task", "sonic", "shipper", "beader-worker", "designer"],
+	"planType": "architect",
+	"maxFiles": 3,
+	"maxChars": 2500,
+	"maxSizeBlocks": 2
+}

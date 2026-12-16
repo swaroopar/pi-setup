@@ -96,6 +96,7 @@ export function buildStamp(agentDir: string, setupDir: string, model: Model, pro
 		model: hashOf({ model: model?.id ?? null, provider: model?.provider ?? null, modelSettings }),
 		server: hashOf(splash ?? {}),
 		timeBudget: hashOf(readJson(join(agentDir, "time-budget.json")) ?? {}),
+		spawnGate: hashOf(readJson(join(agentDir, "spawn-gate.json")) ?? {}),
 	};
 	return {
 		version: hashOf(components),
@@ -106,6 +107,7 @@ export function buildStamp(agentDir: string, setupDir: string, model: Model, pro
 		piSetupDirty: gitState(setupDir)?.dirty ?? null,
 		compactAfterTokens: blackhole?.compactAfterTokens ?? null,
 		timeBudget: readJson(join(agentDir, "time-budget.json")),
+		spawnGate: readJson(join(agentDir, "spawn-gate.json")),
 		modelSettings,
 		server: splash,
 	};

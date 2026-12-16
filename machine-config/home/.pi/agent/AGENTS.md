@@ -19,6 +19,13 @@ The `path` argument to `agent_spawn` controls the child's context. There is no s
 - State the exact question, the files to look at, and what to return in the task text.
 - Set a size limit in the task text, for example "answer in under 200 words".
 - If a task needs more than about 10 tool calls, split it.
+- Every task for a worker type (coder, tasker and similar) starts with these three lines. A spawn without them is blocked:
+  ```
+  Goal: <one sentence, one deliverable>
+  Files: <up to 3 paths, mark new ones with (new), or none>
+  Done when: <one concrete check, e.g. a test command that passes>
+  ```
+- If the work touches more than 3 files, first spawn `architect` with `wait: true` to split it into small tasks in that format, then spawn one worker per task.
 
 ### Subagent time budget
 
