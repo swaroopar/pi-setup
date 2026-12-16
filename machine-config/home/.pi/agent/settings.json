@@ -20,7 +20,7 @@
         "extensions/answer.ts",
         "extensions/continue.ts",
         "extensions/no-sleep.ts",
-        "extensions/unified-edit.ts",
+        "-extensions/unified-edit.ts",
         "extensions/notify.ts",
         "extensions/prompt-editor.ts",
         "extensions/uv.ts",
