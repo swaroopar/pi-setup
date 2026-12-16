@@ -3,7 +3,7 @@
 Two kinds of extension live here:
 
 - **Ported source** -- custom extension code vendored directly into this folder, declared via
-  `package.json`'s `"pi.extensions"` field (same mechanism as `skills/`). Currently: `require-skills.ts`, `no-comments.ts`, `no-auto-workflow.ts` (thin adapters; the rules live in `../policy/`).
+  `package.json`'s `"pi.extensions"` field (same mechanism as `skills/`). Currently: `require-skills.ts`, `no-comments.ts`, `no-auto-workflow.ts` (thin adapters; the rules live in `../policy/`), and `harness-stamp.ts` (writes a hidden `harness-stamp` session entry at session start and on model change: a hash of the harness config, pi-setup/loop-police code, model settings and the Splash server flags, so pi-distill can compare sessions per harness version).
 - **Installed as-is** -- extensions pulled straight from npm/GitHub, listed in the `packages` array of
   `../machine-config/home/.pi/agent/settings.json`, each pinned to an exact npm version or git commit
   (`npm:<name>@<version>`, `git:<host/path>@<sha>`), and bulk-installed via
