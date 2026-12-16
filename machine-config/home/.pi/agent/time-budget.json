@@ -2,5 +2,7 @@
   "subagentMinutes": 30,
   "mainMinutes": 0,
   "warnRatio": 0.8,
+  "bufferCalls": 5,
+  "bufferMinutes": 3,
   "graceCalls": 3
 }

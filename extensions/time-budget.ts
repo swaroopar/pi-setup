@@ -10,6 +10,8 @@ export const TIME_BUDGET_DEFAULTS = {
 	subagentMinutes: 30,
 	mainMinutes: 0,
 	warnRatio: 0.8,
+	bufferCalls: 5,
+	bufferMinutes: 3,
 	graceCalls: 3,
 };
 
@@ -38,6 +40,13 @@ export function timeLine(elapsedS: number, budgetS: number, first: boolean, warn
 	return line;
 }
 
+export function bufferLine(elapsedS: number, budgetS: number, callsLeft: number, secondsLeft: number): string {
+	if (callsLeft === 0 || secondsLeft === 0) {
+		return `[time budget] elapsed ${elapsedS}s of ${budgetS}s: buffer used up. Further tool calls will be blocked. If the task is done, give your final answer now; otherwise reply without tool calls starting with HANDOVER: and say what is done, what is left, and the next concrete step.`;
+	}
+	return `[time budget] elapsed ${elapsedS}s of ${budgetS}s: OVER BUDGET. Buffer left: ${callsLeft} tool calls or ${secondsLeft}s. Only finish the step you are in, then give your final answer. If it is not done when the buffer ends, reply without tool calls starting with HANDOVER: and say what is done, what is left, and the next concrete step.`;
+}
+
 export function limitMessage(budgetS: number): string {
 	return `TIME BUDGET USED UP (${Math.round(budgetS / 60)} min). This tool call was blocked and no further tool calls will run. Reply now without any tool call. Start the reply with HANDOVER: and say what is done, what is left, and the next concrete step for whoever continues.`;
 }
@@ -54,6 +63,7 @@ export default function (pi: ExtensionAPI) {
 	let warned = false;
 	let shownFirst = false;
 	let overCalls = 0;
+	let bufferUsed = 0;
 
 	const elapsed = () => Math.round((Date.now() - startedAt) / 1000);
 	const record = (event: string, extra: Record<string, unknown> = {}) => {
@@ -74,16 +84,25 @@ export default function (pi: ExtensionAPI) {
 		warned = false;
 		shownFirst = false;
 		overCalls = 0;
+		bufferUsed = 0;
 		record("start");
 	});
 
+	const inBuffer = (config: TimeBudgetConfig) =>
+		bufferUsed < config.bufferCalls && elapsed() < budgetS + config.bufferMinutes * 60;
+
 	pi.on("tool_call", async (_event, ctx) => {
 		if (!budgetS || !startedAt || elapsed() < budgetS) return;
-		overCalls++;
 		const config = loadConfig(agentDir);
+		if (inBuffer(config)) {
+			if (bufferUsed === 0) record("buffer");
+			bufferUsed++;
+			return;
+		}
+		overCalls++;
 		if (overCalls === 1) record("limit");
 		if (overCalls > config.graceCalls) {
-			record("abort", { overCalls });
+			if (overCalls === config.graceCalls + 1) record("abort", { overCalls });
 			ctx.abort();
 		}
 		return { block: true, reason: limitMessage(budgetS) };
@@ -93,6 +112,14 @@ export default function (pi: ExtensionAPI) {
 		if (!budgetS || !startedAt) return;
 		const seconds = elapsed();
 		const config = loadConfig(agentDir);
+		if (seconds >= budgetS) {
+			const callsLeft = Math.max(0, config.bufferCalls - bufferUsed);
+			const secondsLeft = Math.max(0, Math.round(budgetS + config.bufferMinutes * 60 - seconds));
+			return {
+				content: [...(event.content ?? []), { type: "text", text: `\n\n${bufferLine(seconds, budgetS, callsLeft, secondsLeft)}` }],
+				structuredContent: event.structuredContent,
+			};
+		}
 		const warn = !warned && seconds >= budgetS * config.warnRatio;
 		if (warn) {
 			warned = true;
@@ -107,6 +134,6 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("agent_end", async () => {
-		if (budgetS && startedAt) record("end", { overBudget: elapsed() >= budgetS });
+		if (budgetS && startedAt) record("end", { overBudget: elapsed() >= budgetS, bufferUsed });
 	});
 }

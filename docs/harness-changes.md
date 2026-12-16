@@ -109,10 +109,15 @@ cost, −4.1 score points). Untested on Qwen — this entry is that test.
 
 **Prediction:**
 
-- No subagent runs past ~32 min.
+- No subagent runs past ~35 min.
 - ≥70% of subagents that hit the limit reply with a handover (not aborted).
 - Subagent median duration drops; loop events per 100 turns in subagents drop below 3.
 - Watch: tasks cut short with worse results (check handover quality by hand on a few).
+
+**Buffer (same change):** after 30 min the subagent gets up to 5 more tool calls or 3 min to
+finish the step it is in (each result says how much buffer is left); only then are calls
+blocked with the `HANDOVER:` request. Hard stop therefore ≈ 33 min plus 3 blocked calls.
+pi-distill counts "finished in buffer" — if that is large, the budget is too tight.
 
 **Handover protocol (same change):** the subagent's handover reply starts with `HANDOVER:`.
 `AGENTS.md` tells the orchestrator to continue in a NEW fresh subagent whose task starts with
