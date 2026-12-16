@@ -199,3 +199,24 @@ run, so today's compactions fired at 73k–118k (not 64k) and subagent loops hap
   (repeat_same_result right after compaction).
 
 **Observed:** _pending_
+
+## 2026-12-16 — presence_penalty 0.5 → 1.0 (Splash, set by hand)
+
+**Change:** Splash `--sampling-default=presence_penalty=1.0` for `local/Qwen4-35B-A3B-4bit`
+(verified in the running server's flags; recorded in the harness stamp `server` component).
+
+**Why:** after 0.5, 19 of 23 loop events today were still thinking loops (`SEMANTIC LOOP`).
+Main-session loops happened at 46–50k context — below the 64k compaction threshold — e.g. right
+after subagent reports arrived, and three in two minutes during one bash investigation.
+
+**How to separate it from mid-run compaction (applied the same day):** main-session loops below
+64k context are untouched by mid-run compaction, so their rate measures this change; subagent
+peak context and compaction points measure mid-run compaction.
+
+**Prediction:**
+
+- Thinking loops (`SEMANTIC LOOP`) per 100 turns in main sessions below 64k drop by half.
+- No language mixing or degraded answers (check a few sessions by hand). If they appear, go back
+  to 0.5 and try thinking effort `low` instead.
+
+**Observed:** _pending_
