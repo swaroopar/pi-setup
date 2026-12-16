@@ -127,3 +127,29 @@ and not to retry unchanged after a stop without handover. pi-distill's "Handover
 each step.
 
 **Observed:** _pending_
+
+## Queued — Status meter on every tool result (all sessions)
+
+**Status:** not applied. Start after the changes above have ~20 stamped sessions, so its
+effect gets its own harness version.
+
+**Change:** extend the `time-budget.ts` line into a status meter, appended to every tool result:
+
+- Subagents: `[status] turn 42 · context 48k/128k · elapsed 340s of 1800s` (warning, buffer
+  and handover text unchanged).
+- Main sessions (no budget): `[status] turn 42 · context 48k/128k · elapsed 12 min` — information
+  only, no limits or instructions.
+- Context fill from `ctx.getContextUsage()`.
+
+**Why:** loops rise once context passes 32k (0.8 → 5.9 → 11–14 loop events per 100 turns).
+Freehand (Microsoft, arXiv 2612.02442) shows a one-line per-turn meter (context size, tokens,
+cost, elapsed time) instead of rules; the paper has no ablation of the meter alone, and its
+harness advantage reverses on lower-tier models, so this is unproven for Qwen.
+
+**Prediction:**
+
+- Loop events per 100 turns in the 32–64k and >64k context buckets drop (vs. the version before).
+- Main-session start context unchanged (the line adds ~15 tokens per tool result).
+- Watch: the model commenting on the meter instead of working, or pruning/rushing work.
+
+**Observed:** _pending_
