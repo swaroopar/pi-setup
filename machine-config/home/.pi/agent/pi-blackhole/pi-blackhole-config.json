@@ -13,6 +13,7 @@
   "midRunCompaction": "off",
   "observeAfterTokens": 15000,
   "reflectAfterTokens": 25000,
+  "compactAfterTokens": 64000,
   "compactAfterPreset": "default",
   "observationsPoolMaxTokens": 20000,
   "reflectionsPoolMaxTokens": 8000,
