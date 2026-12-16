@@ -177,3 +177,25 @@ endless repetition" (thinking-mode default is 0.0; higher values may cause langu
 
 **Observed (interim, 2026-12-16):** 13 of 15 loop events today are still `SEMANTIC LOOP`
 (thinking loops) — the remaining loop type. Watch this rate; raise to ~1.0 if it does not fall.
+
+## 2026-12-16 — Mid-run compaction (`midRunCompaction: "resume"`)
+
+**Change:** `pi-blackhole-config.json`: `midRunCompaction: "resume"` (was `"off"`). Blackhole
+now checks the 64k threshold at every `turn_end` and compacts inline, then continues the run.
+
+**Why:** with `"off"`, blackhole compacts only at `agent_end`. A subagent's whole task is one
+run, so today's compactions fired at 73k–118k (not 64k) and subagent loops happened at 98k,
+103k and 108k context. The 64k change therefore only helped main sessions between user messages.
+
+**Risk:** blackhole marks `resume` as an experimental opt-in that patches pi host internals and
+"can silently deactivate on host drift". Its old version aborted subagent runs; since blackhole
+#50 it compacts inline without aborting. Revert to `"off"` if subagents stall or end early.
+
+**Prediction:**
+
+- Compaction `tokensBefore` p50 drops from ~94k to ≤70k; subagent peak context ≤ ~75k.
+- Loop events in subagents drop (today 19 of 23 events are thinking loops at 31–108k).
+- Watch: subagents stalling, ending without a result, or losing track after a mid-run compaction
+  (repeat_same_result right after compaction).
+
+**Observed:** _pending_

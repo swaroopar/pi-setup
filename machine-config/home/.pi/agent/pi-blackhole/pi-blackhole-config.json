@@ -10,7 +10,7 @@
   "showPreCompactionMessage": true,
   "retainedToolOutputMaxTokens": 20000,
   "recallResponseMaxChars": 48000,
-  "midRunCompaction": "off",
+  "midRunCompaction": "resume",
   "observeAfterTokens": 15000,
   "reflectAfterTokens": 25000,
   "compactAfterTokens": 64000,
