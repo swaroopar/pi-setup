@@ -46,3 +46,5 @@ else
   echo "skip (harness not installed): $HOME/.claude does not exist"
 fi
 
+install_to "$HOME/.agents/skills"
+
