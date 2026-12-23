@@ -1,6 +1,6 @@
 {
   "debug": false,
-  "sessionFallback": false,
+  "sessionFallback": true,
   "compaction": "auto",
   "compactionEngine": "blackhole",
   "compactionSummaryMode": "default",
@@ -33,9 +33,5 @@
   "subagentMemory": "off",
   "debugLog": true,
   "statusBar": true,
-  "showWorkerNotifications": true,
-  "model": {
-    "provider": "splash-9101",
-    "id": "local/Qwen4-35B-A3B-4bit"
-  }
+  "showWorkerNotifications": true
 }
