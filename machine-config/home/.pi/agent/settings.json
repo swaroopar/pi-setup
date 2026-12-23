@@ -35,8 +35,8 @@
     "npm:pi-blackhole@0.6.0",
     "git:github.com/swaroopar/pi-loop-police@6621a443fb3545be1bafe3acf54d95283d867abd"
   ],
-  "defaultProvider": "ai-hub",
-  "defaultModel": "qwen-3.6-35b-sovereign",
+  "defaultProvider": "splash-9101",
+  "defaultModel": "mlx-community/qwen4-35b-a3b-4bit",
   "skills": [
     "-{{HOME}}/.agents/skills/code-mate-github-copilot",
     "-{{HOME}}/.agents/skills/code-mate-pi",
